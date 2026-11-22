@@ -63,7 +63,7 @@
     for (let i = 0; i < n; i++) {
       const p = pairs[i] || {}, A = !isBye(p.a), B = !isBye(p.b);
       if (!A && !B) { slots.push(null); continue; }
-      const m = { key: cat + ':1:' + i, cat, rd: hasBye ? 'R1' : bySize(2 * n), round: 1, a: A ? String(p.a).trim() : '', b: B ? String(p.b).trim() : '',
+      const m = { key: cat + ':1:' + i, cat, rd: bySize(2 * n), round: 1, a: A ? String(p.a).trim() : '', b: B ? String(p.b).trim() : '',
         phoneA: A ? p.phoneA || '' : '', phoneB: B ? p.phoneB || '' : '', pa: A ? '' : 'Bye', pb: B ? '' : 'Bye', bye: A && B ? '' : A ? 'a' : 'b' };
       matches.push(m); slots.push(m);
     }
