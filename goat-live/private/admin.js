@@ -202,7 +202,7 @@ ${m.a} v ${m.b}${m.nx ? '\n\n' + name + ' goes into the next round.' : ''}
       const t = cA[mine]; cA[mine] = cB[os]; cB[os] = t;
       if (await act('swap', { idA: m.id, sideA: mine, idB: o.id, sideB: os, contactA: cA, contactB: cB })) { contacts[m.id] = cA; contacts[o.id] = cB; toast('Players swapped', { action: { label: 'Undo', fn: () => act('undo') }, ms: 8000 }); }
     } else if (a === 'unbye') { if (await act('showBye', { id: m.id, on: false })) { toast('Bye taken off the screen'); sheet.close(); } }
-    else if (a === 'top10') { if (await act('queue', { id: m.id, on: true })) { toast('Added to the top 10'); sheet.close(); } }
+    else if (a === 'top10') { if (!confirm(`Add ${m.a || m.pa} v ${m.b || m.pb} to the top 10?\n\nIt goes on the board, and if WhatsApp is ON the players may get a message (“coming up” / “you're next”).`)) return; if (await act('queue', { id: m.id, on: true })) { toast('Added to the top 10'); sheet.close(); } }
     else if (a === 'untop') { if (await act('queue', { id: m.id, on: false })) { toast('Taken out of the top 10 (back in its category)'); sheet.close(); } }
     else if (a === 'res-a' || a === 'res-b') {
       const w = a.slice(4), name = w === 'a' ? m.a : m.b;
@@ -563,11 +563,13 @@ The result is undone and the match waits to be played again${m.nx ? '; the next-
     const by = e.target.closest('[data-bye]');
     if (by) { e.stopPropagation(); by.disabled = true; const r = await act('showBye', { id: by.dataset.id, on: by.dataset.bye === 'on' }); if (r) toast(by.dataset.bye === 'on' ? 'Bye shown on the board' : 'Bye taken off the screen'); return; }
     const q = e.target.closest('[data-q]');
+    if (q && q.dataset.q === 'on') { const qm = find(q.dataset.id); if (qm && !confirm(`Add ${qm.a || qm.pa} v ${qm.b || qm.pb} to the top 10?\n\nIt goes on the board, and if WhatsApp is ON the players may get a message (“coming up” / “you're next”).`)) return; }
     if (q) { e.stopPropagation(); q.disabled = true; const r = await act('queue', { id: q.dataset.id, on: q.dataset.q === 'on' }); if (r) toast(q.dataset.q === 'on' ? 'Added to the top 10' : 'Taken out of the top 10'); return; }
     const el = e.target.closest('.bm[data-id]'); if (el && el.dataset.id) openSheet(el.dataset.id);
   });
   $('#catBody').addEventListener('keydown', (e) => { if (e.key === 'Enter') { const el = e.target.closest('.bm[data-id]'); if (el && el.dataset.id) openSheet(el.dataset.id); } });
-  $('#catFill').onclick = async () => { const r = await act('fill', { cat: openCat }); if (r) toast(r.added ? `${r.added} ${openCat} match${r.added > 1 ? 'es' : ''} added to the top 10` : `No more ${openCat} matches ready (players not known yet), or the top 10 is full`); };
+  $('#catFill').onclick = async () => {
+    if (!confirm(`Fill the top 10 with the next ready ${openCat} matches?\n\nThey go on the board, and if WhatsApp is ON their players may get messages.`)) return; const r = await act('fill', { cat: openCat }); if (r) toast(r.added ? `${r.added} ${openCat} match${r.added > 1 ? 'es' : ''} added to the top 10` : `No more ${openCat} matches ready (players not known yet), or the top 10 is full`); };
   $('#catDel').onclick = () => { if (confirm(`Delete the whole ${openCat} draw (all its matches and results)?\n\nOnly do this to import it again. You can Undo right after.`)) act('removeCat', { cat: openCat }).then((r) => { if (r) { toast(`${openCat} draw deleted`, { action: { label: 'Undo', fn: () => act('undo') }, ms: 9000 }); catDlg.close(); } }); };
   catDlg.querySelectorAll('[data-close]').forEach((b) => (b.onclick = () => catDlg.close()));
   catDlg.addEventListener('close', () => { openCat = null; renderCats(); });

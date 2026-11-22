@@ -6,7 +6,7 @@ const shared = require('../public/js/goat-shared');
 const BOARD_SIZE = 10;
 const uid = () => crypto.randomBytes(5).toString('hex');
 const clean = (s, n = 60) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim().slice(0, n);
-const DEFAULT_SETTINGS = { notify: false, replayMinutes: 10, matchMinutes: 20, restMinutes: 15, courtNames: '1, 2, 3, 4, 5', courts: 5, liveToTop: true, adSeconds: 8, callMinutes: 5, autoCall: true, autoStart: true,
+const DEFAULT_SETTINGS = { notify: false, replayMinutes: 10, matchMinutes: 20, restMinutes: 15, courtNames: '1, 2, 3, 4, 5', courts: 5, liveToTop: true, adSeconds: 8, callMinutes: 5, autoCall: false, autoStart: true,
   catStart: { U11: 570, U13: 690, U15: 840, U17: 960 }, autoFill: false }; // category start times (minutes after midnight, India time)
 
 // Knockout fields (draws only): cat 'U13' · rd 'QF' · no 5 (match number in its category) · pa/pb 'Winner of #3' while unknown
@@ -374,7 +374,7 @@ function applyAction(st, act, now) {
     case 'ending': {
       if (!m) throw new Error('Match not found');
       m.ending = !!act.on;
-      if (m.ending && m.status === 'live') o.flagReady(m, now); else o.unflagReady(m);
+      if (m.ending && m.status === 'live' && st.settings.autoCall) o.flagReady(m, now); else o.unflagReady(m); // "BE READY · COURT N" only in automatic mode
       break;
     }
     case 'end': {
