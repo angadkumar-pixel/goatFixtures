@@ -153,10 +153,10 @@ async function events(since) {
   return Object.keys(ev).filter((k) => Number(k.split('_')[0]) > since).sort().map((k) => ev[k]);
 }
 
-async function adminData() {
+async function adminData(opts = {}) {
   const [contacts, logAll, failed, queue, hook, hookOk, rejected] = await Promise.all([
     fire.get('goat_private/contacts'),
-    fire.get('goat_private/log', `&orderBy=${encodeURIComponent('"$key"')}&limitToLast=150`),
+    fire.get('goat_private/log', `&orderBy=${encodeURIComponent('"$key"')}&limitToLast=${opts.logAll ? 5000 : 150}`),
     fire.get('goat_private/failed'),
     fire.get('goat_private/queue', '&shallow=true'),
     fire.get('goat_private/hook_last'),
