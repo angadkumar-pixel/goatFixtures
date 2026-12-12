@@ -193,6 +193,7 @@ function finish(st, m, winner, now, wo) {
 // Round robin pools: every team plays every other team in its pool once. Order: round by round (circle method), the
 // pools taking turns, never a team twice in a row when it can be helped. Then the Final from the standings.
 function rrRounds(n) {
+  if (n === 3) return [[[0, 1]], [[0, 2]], [[1, 2]]]; // 3 teams: T1 v T2, T1 v T3, T2 v T3 (the organiser's order)
   const ids = Array.from({ length: n }, (_, i) => i); if (n % 2) ids.push(null);
   const m = ids.length, rounds = [];
   for (let r = 0; r < m - 1; r++) {

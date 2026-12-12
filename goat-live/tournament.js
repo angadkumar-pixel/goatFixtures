@@ -30,35 +30,38 @@ module.exports = {
 
   categories: [
     {
-      name: 'Boys Doubles',
-      start: '11:00',
-      pools: [
-        { name: 'Round Robin', teams: [
-          ['Player 1', 'Prakash'],   // Team 1 (partner to come)
-          ['Aman', 'Vanshaj'],      // Team 2
-          ['Shivam', 'Harsh'],      // Team 3
-          ['Karan', 'Abhishek'],    // Team 4
-          ['Bhavuk', 'Player 5'],   // Team 5 (partner to come)
-        ] },
-      ],
-      final: 'top 2',          // Final: 1st v 2nd of the round robin
-    },
-    {
       name: 'Girls Doubles',
       start: '11:00',
       pools: [
         { name: 'Pool 1', teams: [
-          ['Vaishali', 'Mugdha'],   // Team 1
-          ['Priyamvada', 'Yashika'], // Team 2
-          ['Avica', 'Ranjana'],     // Team 3
+          ['Vaishali', 'Mugdha'],      // T1
+          ['Priyamvada', 'Yashika'],   // T2
+          ['Avica', 'Ranjana'],        // T3
         ] },
         { name: 'Pool 2', teams: [
-          ['Bhumika', 'Isha'],       // Team 4
-          ['Lavisha', 'Khushi'],     // Team 5
-          ['Suhani', 'Neha'],        // Team 6
+          ['Bhumika', 'Isha'],         // T4
+          ['Lavisha', 'Khushi'],       // T5
+          ['Suhani', 'Pooja'],         // T6
         ] },
       ],
-      final: 'pool winners',   // Final: winner of Pool 1 v winner of Pool 2
+      final: 'pool winners',   // Final: winner of Pool 1 v winner of Pool 2 (you choose them in the Control Room)
+    },
+    {
+      name: 'Boys Doubles',
+      start: '11:00',
+      pools: [
+        { name: 'Pool 1', teams: [
+          ['Gaurav', 'Prakash'],       // T1
+          ['Aman', 'Vanshaj'],         // T2
+          ['Shivam', 'Harsh'],         // T3
+        ] },
+        { name: 'Pool 2', teams: [
+          ['Karan', 'Abhishek'],       // T4
+          ['Bhavuk', 'Player 5'],      // T5 (partner to come)
+          ['Player 6', 'Player 6b'],   // T6 (names to come)
+        ] },
+      ],
+      final: 'pool winners',   // Final: winner of Pool 1 v winner of Pool 2 (you choose them in the Control Room)
     },
   ],
 };
