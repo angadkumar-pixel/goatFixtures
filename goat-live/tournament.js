@@ -37,7 +37,7 @@ module.exports = {
           ['Sanchit Gupta',        'Karan Singh'],        // Team 1
           ['Aman Agarwal',         'Priyanshu Rajput'],   // Team 2
           ['Prakash Leon Crasto',  'Harsh Yadav'],        // Team 3
-          ['Player 4-1',           'Rahul Jain'],         // Team 4 (Anmol Khanna's replacement: name to come)
+          ['Bhavuk', 'Abhishek'],         // Team 4 (replaces Anmol Khanna & Rahul Jain)
           ['Vanshaj Arora',        'Shivam Bhatnagar'],   // Team 5
         ] },
       ],
