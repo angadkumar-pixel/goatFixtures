@@ -163,14 +163,27 @@
     return r;
   }
   // Shrink long names to fit: one measurement each (reads batched, then writes), never a measure-resize loop.
+  // Doubles ("Priyamvada Mukherjee & Yashika Thukra") that would get small: two lines, one player each.
+  const FIT_W = 288;
   function fitAll(list) {
     const els = []; list.forEach((r) => els.push(r.na, r.nb));
-    els.forEach((el) => { el.style.fontSize = '38px'; });
+    els.forEach((el) => { const t = el.dataset.t || el.textContent; el.dataset.t = t; el.classList.remove('two'); el.textContent = t; el.style.fontSize = '38px'; });
     const widths = els.map((el) => el.offsetWidth);
-    els.forEach((el, k) => { if (widths[k] > 292) el.style.fontSize = Math.max(20, Math.floor((38 * 292) / widths[k])) + 'px'; });
+    const two = [];
+    els.forEach((el, k) => {
+      if (widths[k] <= FIT_W) return;
+      const size = Math.floor((38 * FIT_W) / widths[k]), t = el.dataset.t, i = t.indexOf(' & ');
+      if (size >= 30 || i < 0) { el.style.fontSize = Math.max(14, size) + 'px'; return; }
+      el.classList.add('two'); el.textContent = '';
+      el.append(t.slice(0, i) + ' &', document.createElement('br'), t.slice(i + 3));
+      two.push(el);
+    });
+    const w2 = two.map((el) => el.offsetWidth);
+    two.forEach((el, k) => { el.style.fontSize = Math.max(14, Math.min(32, Math.floor((38 * FIT_W) / w2[k]))) + 'px'; });
   }
   let toFit = [];
   const fitName = (el) => { // batched: all names changed in this pass are measured together
+    el.dataset.t = el.textContent; // the full name (the two-line version is built from it)
     if (!toFit.length) Promise.resolve().then(() => { const l = toFit; toFit = []; fitAll(l.map((e) => ({ na: e, nb: e }))); });
     toFit.push(el);
   };
@@ -224,7 +237,7 @@
     if (animate && r.m && r.m.status !== 'live' && m.status === 'live') burst(r);
     if (!r.m || r.m.a !== m.a || r.m.pa !== m.pa) { r.na.textContent = m.a || m.pa || 'TBA'; r.na.classList.toggle('tbd', !m.a); fitName(r.na); }
     if (!r.m || r.m.b !== m.b || r.m.pb !== m.pb) { r.nb.textContent = m.b || m.pb || 'TBA'; r.nb.classList.toggle('tbd', !m.b); fitName(r.nb); }
-    const tg = m.cat ? `${m.cat} · ${RN[m.rd] || m.rd} · #${m.no}` : '';
+    const tg = m.cat ? `${m.cat.replace(/\s+doubles$/i, '')} · ${RN[m.rd] || m.rd} · #${m.no}` : ''; // 'Boys · Round Robin · #3' (fits above the name)
     if (r.tag.textContent !== tg) { r.tag.textContent = tg; r.tag.style.display = tg ? '' : 'none'; }
     r.el.classList.toggle('live', m.status === 'live');
     r.el.classList.toggle('ending', m.status === 'live' && !!m.ending);

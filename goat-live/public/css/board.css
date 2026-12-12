@@ -184,3 +184,7 @@ html.lite .row { transition-duration: 0.6s; }
 .tag { position: absolute; left: 6px; top: 2px; height: 26px; max-width: 250px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   font: 600 19px/26px 'Barlow Condensed', sans-serif; letter-spacing: 1px; text-transform: uppercase; color: var(--gold); }
 .name.tbd { opacity: 0.6; letter-spacing: 0.5px; }
+
+/* doubles names on two lines when long */
+.name.two { white-space: nowrap; line-height: 1.08; letter-spacing: 1px; }
+.plate.a .name { text-align: right; }
