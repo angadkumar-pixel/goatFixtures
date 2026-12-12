@@ -7,8 +7,9 @@
 //    QF row 1 winner meets QF row 2 winner in Semi Final 1; rows 3 + 4 → Semi Final 2.
 //
 //  HOW TO ADD THE NAMES LATER
-//    1. Replace a placeholder ('Girls Team 1' …) with the pair, e.g. 'Riya Shah / Anya Rao'.
-//       Add a WhatsApp number next to it if you have one (one number per team), or leave ''.
+//    1. Replace the placeholders ('Player 1', 'Player 2' …) with the real names — two players per team.
+//       The board shows each team as "Player 1 & Player 2". Add one WhatsApp number per team, or leave ''.
+//       (Placeholders are numbered 1–32 across both categories on purpose: two teams must never have the same name.)
 //    2. Commit + push (Vercel redeploys by itself, ~1 min). Laptop server: just save the file.
 //    3. Control Room → ⚙ Tournament → “Update names from tournament file”.
 //       Names change everywhere (board, brackets, later rounds) — results so far are kept.
@@ -30,24 +31,24 @@ module.exports = {
 
   categories: [
     {
-      name: 'Girls Doubles',
+      name: 'Boys Doubles',
       start: '',            // optional start time, e.g. '10:00' or '2pm' (India time). '' = no fixed start
       quarterFinals: [
-        //  Team A                    WhatsApp A    Team B                    WhatsApp B
-        ['Girls Team 1',              '',           'Girls Team 2',           ''],   // QF 1
-        ['Girls Team 3',              '',           'Girls Team 4',           ''],   // QF 2
-        ['Girls Team 5',              '',           'Girls Team 6',           ''],   // QF 3
-        ['Girls Team 7',              '',           'Girls Team 8',           ''],   // QF 4
+        //  Team A: player 1, player 2, WhatsApp    Team B: player 1, player 2, WhatsApp
+        ['Player 1', 'Player 2', '',      'Player 3', 'Player 4', ''],   // QF 1
+        ['Player 5', 'Player 6', '',      'Player 7', 'Player 8', ''],   // QF 2
+        ['Player 9', 'Player 10', '',      'Player 11', 'Player 12', ''],   // QF 3
+        ['Player 13', 'Player 14', '',      'Player 15', 'Player 16', ''],   // QF 4
       ],
     },
     {
-      name: 'Boys Doubles',
+      name: 'Girls Doubles',
       start: '',
       quarterFinals: [
-        ['Boys Team 1',              '',           'Boys Team 2',           ''],   // QF 1
-        ['Boys Team 3',              '',           'Boys Team 4',           ''],   // QF 2
-        ['Boys Team 5',              '',           'Boys Team 6',           ''],   // QF 3
-        ['Boys Team 7',              '',           'Boys Team 8',           ''],   // QF 4
+        ['Player 17', 'Player 18', '',      'Player 19', 'Player 20', ''],   // QF 1
+        ['Player 21', 'Player 22', '',      'Player 23', 'Player 24', ''],   // QF 2
+        ['Player 25', 'Player 26', '',      'Player 27', 'Player 28', ''],   // QF 3
+        ['Player 29', 'Player 30', '',      'Player 31', 'Player 32', ''],   // QF 4
       ],
     },
   ],

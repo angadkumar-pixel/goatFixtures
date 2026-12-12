@@ -215,13 +215,20 @@ function makeDraws(st, cats, now) {
 }
 
 // tournament.js (read fresh every time, so an edited file counts without a restart) → {title, subtitle, autoFill, cats}
+// a row: [A1, A2, phone A, B1, B2, phone B] (doubles → "A1 & A2") or the older [team A, phone A, team B, phone B]
+const pairName = (p1, p2) => { const ns = [p1, p2].map((x) => clean(x)).filter(Boolean); return ns.length === 1 && /^bye$/i.test(ns[0]) ? 'Bye' : ns.join(' & '); };
+function row(r) {
+  if (!Array.isArray(r)) return r || {};
+  if (r.length >= 6) return { a: pairName(r[0], r[1]), phoneA: r[2], b: pairName(r[3], r[4]), phoneB: r[5] };
+  return { a: r[0], phoneA: r[1], b: r[2], phoneB: r[3] };
+}
 function loadTournament() {
   let T;
   try { const p = require.resolve('../tournament'); delete require.cache[p]; T = require('../tournament'); }
   catch (e) { throw new Error('tournament.js has a mistake (check the quotes and commas): ' + String(e.message).split('\n')[0]); }
   const cats = (Array.isArray(T && T.categories) ? T.categories : []).map((c) => ({
     cat: clean(c && c.name, 20), start: c && c.start,
-    pairs: (Array.isArray(c && c.quarterFinals) ? c.quarterFinals : []).map((r) => (Array.isArray(r) ? { a: r[0], phoneA: r[1], b: r[2], phoneB: r[3] } : r || {})),
+    pairs: (Array.isArray(c && c.quarterFinals) ? c.quarterFinals : []).map(row),
   })).filter((c) => c.cat && c.pairs.length);
   if (!cats.length) throw new Error('tournament.js has no categories with matches');
   if (new Set(cats.map((c) => c.cat)).size !== cats.length) throw new Error('tournament.js: two categories have the same name');
