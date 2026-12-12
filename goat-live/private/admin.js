@@ -536,7 +536,10 @@ ${m.a} v ${m.b}${m.nx ? '\n\n' + name + ' goes into the next round.' : ''}
     $('#catSub').textContent = `${left} matches to play · ${inTop} in the top 10 · tap a match: start it, enter the winner, walkover, change names or numbers`;
     const body = $('#catBody'), sx = body.scrollLeft, sy = body.scrollTop;
     const rds = [...new Set(ms.map(([m]) => m.rd))].sort((a, b) => RORD.indexOf(a) - RORD.indexOf(b));
-    body.innerHTML = `<div class="bracket">${rds.map((rd) => {
+    const pools = rds.filter((rd) => ms.some(([m]) => m.rd === rd && (m.ta || m.tb))), everyone = S.matches.concat(S.done);
+    const table = pools.map((p) => { const s = GoatShared.standings(everyone, c, p);
+      return `<table class="standings"><caption>${esc(p)} — standings${s.complete ? ' (final)' : ''}</caption><tr><th>#</th><th>Team</th><th>P</th><th>W</th><th>L</th></tr>${s.rows.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.name)}</td><td>${r.p}</td><td><b>${r.w}</b></td><td>${r.l}</td></tr>`).join('')}</table>`; }).join('');
+    body.innerHTML = (table ? `<div class="standings-wrap">${table}<p class="draw-note">Most wins first; level on wins → the winner of their match. The Final fills itself in when the pool is finished. A tie that can't be split: tap the Final and type the names.</p></div>` : '') + `<div class="bracket">${rds.map((rd) => {
       const list = ms.filter(([m]) => m.rd === rd).sort((x, y) => x[0].no - y[0].no);
       const todo = list.filter(([, d]) => !d).length;
       return `<section class="rcol"><h4>${esc(RN[rd] || rd)}<small>${todo ? todo + ' to play' : 'done ✓'}</small></h4><div class="rlist">${list.map(([m, d]) => card(m, d)).join('')}</div></section>`;

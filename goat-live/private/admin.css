@@ -312,3 +312,8 @@ dialog.catdlg[open] { display: flex; }
 
 /* this tournament: no phone numbers / WhatsApp */
 #waBox, #noPhoneBox, #failBox, .addrow input[type=tel], #editForm .two:has(input[type=tel]) { display: none !important; }
+
+.standings-wrap { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; margin-bottom: 14px; }
+.standings { border-collapse: collapse; font-size: 14px; min-width: 300px; } .standings caption { text-align: left; font-weight: 700; color: var(--gold); padding: 4px 0; }
+.standings th, .standings td { padding: 5px 10px; border-bottom: 1px solid rgba(255,255,255,.1); text-align: left; } .standings th { opacity: .7; font-weight: 600; }
+.standings-wrap .draw-note { flex-basis: 100%; margin: 0; }

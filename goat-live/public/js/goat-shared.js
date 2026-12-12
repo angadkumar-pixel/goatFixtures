@@ -74,7 +74,11 @@
       let t = Math.max(now, catAt(s, m.cat, now)); // not before the category's start time
       ['a', 'b'].forEach((sd) => { if (m[sd]) t = Math.max(t, pFree[pk(m, sd)] || 0); });
       (feed[m.id] || []).forEach((f) => { if (!m[f.ns || 'a']) t = Math.max(t, endOf[f.id] == null ? Infinity : endOf[f.id] + REST); });
-      if (!known(m) && !(feed[m.id] || []).length && !(m.xa || m.xb)) t = Infinity; // nobody can fill it in
+      [m.fa, m.fb].forEach((f, i) => { // a Final fed by pools: after the last match of those pools
+        if (!f || m[i ? 'b' : 'a']) return; const p = f.split('#')[0];
+        st.matches.concat(st.done || []).forEach((x) => { if (x !== m && x.cat === m.cat && x.rd === p) t = Math.max(t, endOf[x.id] == null ? Infinity : endOf[x.id] + REST); });
+      });
+      if (!known(m) && !(feed[m.id] || []).length && !(m.xa || m.xb) && !(m.fa || m.fb)) t = Infinity; // nobody can fill it in
       return t;
     };
     st.matches.forEach((m) => { if (m.hold && m.status === 'queued') { m.time = null; m.timeLocked = false; } }); // not in the order of play yet
@@ -183,5 +187,24 @@
     }
     return p;
   }
-  return { normalize, toTree, toState, diff, stable, courtList, known, pname, parseTime, parseCatStart, fmtCatStart, catAt };
+  // Pool table: played / won / lost, ordered by wins, then wins against the teams level with them (head to head).
+  // top(k) = the first k teams once every pool match has a winner and nobody is level across place k (else null).
+  function standings(all, cat, pool) {
+    const ms = (all || []).filter((m) => m.cat === cat && m.rd === pool && (m.ta || m.tb) && m.status !== 'bye');
+    const T = {}, add = (n) => T[n] || (T[n] = { name: n, p: 0, w: 0, l: 0, beat: {} });
+    ms.forEach((m) => { if (m.a) add(m.a); if (m.b) add(m.b); });
+    let complete = ms.length > 0;
+    ms.forEach((m) => {
+      if (m.status !== 'done' || (m.winner !== 'a' && m.winner !== 'b') || !m.a || !m.b) { complete = false; return; }
+      const w = T[m[m.winner]], l = T[m[m.winner === 'a' ? 'b' : 'a']];
+      w.p++; w.w++; l.p++; l.l++; w.beat[l.name] = 1;
+    });
+    const rows = Object.values(T);
+    rows.forEach((r) => { r.h2h = rows.filter((x) => x !== r && x.w === r.w && r.beat[x.name]).length; });
+    rows.sort((x, y) => y.w - x.w || y.h2h - x.h2h || (x.name < y.name ? -1 : 1));
+    const key = (r) => r.w * 100 + r.h2h;
+    const top = (k) => (complete && rows.length >= k && (rows.length === k || key(rows[k - 1]) > key(rows[k])) ? rows.slice(0, k) : null);
+    return { rows, complete, top };
+  }
+  return { standings, normalize, toTree, toState, diff, stable, courtList, known, pname, parseTime, parseCatStart, fmtCatStart, catAt };
 });

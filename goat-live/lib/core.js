@@ -12,7 +12,7 @@ const DEFAULT_SETTINGS = { notify: false, replayMinutes: 10, matchMinutes: 20, r
 
 // Knockout fields (draws only): cat 'U13' · rd 'QF' · no 5 (match number in its category) · pa/pb 'Winner of #3' while unknown
 // · nx/ns: the winner goes to match nx, side ns · xa/xb: nobody will come for that side (→ walkover) · wo: decided by walkover
-const KO = ['cat', 'rd', 'no', 'pa', 'pb', 'nx', 'ns', 'bye'];
+const KO = ['cat', 'rd', 'no', 'pa', 'pb', 'nx', 'ns', 'bye', 'ta', 'tb', 'fa', 'fb']; // ta/tb: team slot in a pool ('Pool 1:3') · fa/fb: a final side filled from a pool ('Pool 1#1' = its winner)
 // hold: true = in its category's list but NOT in the order of play (top 10) yet — the organiser adds it when wanted.
 function newMatch({ a, b, phoneA, phoneB, ...rest }) {
   const contact = phoneA || phoneB ? { contact: { a: clean(phoneA, 20), b: clean(phoneB, 20) } } : {};
@@ -190,6 +190,50 @@ function finish(st, m, winner, now, wo) {
   advance(st, m, now);
 }
 
+// Round robin pools: every team plays every other team in its pool once. Order: round by round (circle method), the
+// pools taking turns, never a team twice in a row when it can be helped. Then the Final from the standings.
+function rrRounds(n) {
+  const ids = Array.from({ length: n }, (_, i) => i); if (n % 2) ids.push(null);
+  const m = ids.length, rounds = [];
+  for (let r = 0; r < m - 1; r++) {
+    const pairs = [];
+    for (let i = 0; i < m / 2; i++) { const x = ids[i], y = ids[m - 1 - i]; if (x != null && y != null) pairs.push(x < y ? [x, y] : [y, x]); }
+    rounds.push(pairs);
+    ids.splice(1, 0, ids.pop()); // rotate all but the first
+  }
+  return rounds;
+}
+function poolMatches(c) {
+  const per = c.pools.map((p) => rrRounds(p.teams.length).map((rd) => rd.map(([i, j]) => ({ pool: p, i, j }))));
+  const cand = []; for (let r = 0; r < Math.max(...per.map((x) => x.length)); r++) per.forEach((pr) => (pr[r] || []).forEach((x) => cand.push(x)));
+  const seq = []; let last = new Set();
+  while (cand.length) {
+    let k = cand.findIndex((x) => !last.has(x.pool.name + x.i) && !last.has(x.pool.name + x.j)); if (k < 0) k = 0;
+    const [x] = cand.splice(k, 1); seq.push(x); last = new Set([x.pool.name + x.i, x.pool.name + x.j]);
+  }
+  const out = seq.map((x, n) => ({ cat: c.cat, rd: x.pool.name, no: n + 1, a: x.pool.teams[x.i], b: x.pool.teams[x.j], ta: x.pool.name + ':' + (x.i + 1), tb: x.pool.name + ':' + (x.j + 1) }));
+  const f = String(c.final || '').toLowerCase(), P = c.pools;
+  const ord = (k) => (k === 1 ? '1st' : k === 2 ? '2nd' : k + 'th');
+  let fin = null;
+  if (/winner/.test(f) && P.length >= 2) fin = { fa: P[0].name + '#1', fb: P[1].name + '#1', pa: 'Winner of ' + P[0].name, pb: 'Winner of ' + P[1].name };
+  else if (/top|2/.test(f)) fin = { fa: P[0].name + '#1', fb: P[0].name + '#2', pa: ord(1) + ' in ' + P[0].name, pb: ord(2) + ' in ' + P[0].name };
+  if (fin) out.push(Object.assign({ cat: c.cat, rd: 'F', no: out.length + 1, a: '', b: '' }, fin));
+  return out;
+}
+// A Final fed by pools gets its teams as soon as the pool standings decide them (a tie → the organiser types the names in).
+function poolAdvance(st) {
+  const all = st.matches.concat(st.done);
+  st.matches.forEach((m) => {
+    if (m.status !== 'queued' || !(m.fa || m.fb)) return;
+    const need = {}; [m.fa, m.fb].forEach((f) => { if (f) { const [p, k] = f.split('#'); need[p] = Math.max(need[p] || 0, Number(k) || 1); } });
+    ['a', 'b'].forEach((s) => {
+      const f = m['f' + s]; if (!f || m[s]) return;
+      const [p, k] = f.split('#'), top = shared.standings(all, m.cat, p).top(need[p]);
+      if (top && top[(Number(k) || 1) - 1]) m[s] = top[(Number(k) || 1) - 1].name;
+    });
+  });
+}
+
 // Build every match of these categories' draws and add them (held: waiting in their category list). Byes go through.
 //  cats: [{cat, pairs: [{a, b, phoneA, phoneB}]}] (first round fixed) or [{cat, players: [{name, phone}]}]
 function makeDraws(st, cats, now) {
@@ -197,6 +241,7 @@ function makeDraws(st, cats, now) {
   const all = [];
   cats.forEach((c) => {
     const cat = clean(c.cat, 20);
+    if (Array.isArray(c.pools)) { poolMatches(Object.assign({}, c, { cat })).forEach((x, i) => all.push(Object.assign(x, { key: cat + ':p:' + i }))); return; }
     if (Array.isArray(c.pairs)) { // first round fixed by the organiser (incl. byes)
       const pairs = c.pairs.slice(0, 256).map((p) => ({ a: clean(p.a), b: clean(p.b), phoneA: clean(p.phoneA, 20), phoneB: clean(p.phoneB, 20) }));
       all.push(...D.drawPairs(cat, pairs).matches);
@@ -230,8 +275,12 @@ function loadTournament() {
   catch (e) { throw new Error('tournament.js has a mistake (check the quotes and commas): ' + String(e.message).split('\n')[0]); }
   const cats = (Array.isArray(T && T.categories) ? T.categories : []).map((c) => ({
     cat: clean(c && c.name, 20), start: c && c.start,
-    pairs: (Array.isArray(c && c.quarterFinals) ? c.quarterFinals : []).map(row),
-  })).filter((c) => c.cat && c.pairs.length);
+    pairs: Array.isArray(c && c.quarterFinals) ? c.quarterFinals.map(row) : null,
+    pools: Array.isArray(c && c.pools) ? c.pools.map((p, i) => ({ name: clean(p && p.name, 30) || 'Pool ' + (i + 1),
+      teams: (Array.isArray(p && p.teams) ? p.teams : []).map((t) => (Array.isArray(t) ? pairName(t[0], t[1]) : clean(t))).filter(Boolean) })).filter((p) => p.teams.length >= 2) : null,
+    final: c && c.final,
+  })).filter((c) => c.cat && ((c.pairs && c.pairs.length) || (c.pools && c.pools.length)));
+  cats.forEach((c) => { if (c.pools) { const all = c.pools.flatMap((p) => p.teams.map(shared.pname)); if (new Set(all).size !== all.length) throw new Error(`tournament.js: ${c.cat} has the same team twice`); } });
   if (!cats.length) throw new Error('tournament.js has no categories with matches');
   if (new Set(cats.map((c) => c.cat)).size !== cats.length) throw new Error('tournament.js: two categories have the same name');
   return { title: T.title, subtitle: T.subtitle, autoFill: T.autoFill !== false, cats, matchesAtOnce: Number(T.matchesAtOnce) || 0, matchMinutes: Number(T.matchMinutes) || 0, restMinutes: T.restMinutes };
@@ -263,6 +312,7 @@ function activeOnTop(st) {
 // Apply one admin action to the state (mutates it). Returns extra info for the admin, or null. Throws on bad input.
 function apply(st, act, now = Date.now()) {
   const result = applyAction(st, act, now);
+  poolAdvance(st);
   activeOnTop(st);
   if (st.settings.autoFill && act.type !== 'removeCat') { // automatic mode: keep the top 10 topped up
     const o = ops(st);
@@ -318,6 +368,14 @@ function applyAction(st, act, now) {
       let renamed = 0, phones = 0; const skipped = [];
       T.cats.forEach((c) => {
         const map = {}; // old name → new name, applied all at once (so swapping two names works)
+        if (c.pools) { // pools: each match knows its teams' slots ('Pool 1:3')
+          const want = {}; c.pools.forEach((p) => p.teams.forEach((t, i) => { want[p.name + ':' + (i + 1)] = t; }));
+          all().forEach((m) => { if (m.cat !== c.cat) return; ['a', 'b'].forEach((s) => { const w = want[m['t' + s]]; if (w && m[s] && m[s] !== w && !map[m[s]]) { map[m[s]] = w; renamed++; } }); });
+          if (!all().some((m) => m.cat === c.cat && (m.ta || m.tb))) skipped.push(c.cat + ': set up as a knockout — use Start fresh for pools');
+          all().forEach((m) => { if (m.cat === c.cat) ['a', 'b'].forEach((s) => { if (m[s] && Object.prototype.hasOwnProperty.call(map, m[s])) m[s] = map[m[s]]; }); });
+          return;
+        }
+        if (!c.pairs) return;
         D.drawPairs(c.cat, c.pairs).matches.filter((x) => x.round === 1).forEach((x) => {
           const cur = all().find((m) => m.cat === c.cat && m.no === x.no && m.rd === x.rd);
           if (!cur) { skipped.push(`${c.cat} #${x.no}: not found (rows changed? use Start fresh)`); return; }
