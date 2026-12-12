@@ -188,3 +188,7 @@ html.lite .row { transition-duration: 0.6s; }
 /* doubles names on two lines when long */
 .name.two { white-space: nowrap; line-height: 1.08; letter-spacing: 1px; }
 .plate.a .name { text-align: right; }
+/* Girls matches: light plates with dark text so they stand apart from Boys */
+.row.girls .plate { background: #eef2ff; }
+.row.girls .name { color: #0a1446; }
+.row.girls.live .plate .tint { background: linear-gradient(180deg, #ffffff 0%, #dfe6ff 100%); }

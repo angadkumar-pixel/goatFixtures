@@ -240,6 +240,7 @@
     const tg = m.cat ? `${m.cat.replace(/\s+doubles$/i, '')} · ${RN[m.rd] || m.rd} · #${m.no}` : ''; // 'Boys · Round Robin · #3' (fits above the name)
     if (r.tag.textContent !== tg) { r.tag.textContent = tg; r.tag.style.display = tg ? '' : 'none'; }
     r.el.classList.toggle('live', m.status === 'live');
+    r.el.classList.toggle('girls', /girl/i.test(m.cat || ''));
     r.el.classList.toggle('ending', m.status === 'live' && !!m.ending);
     r.el.classList.toggle('called', m.status === 'called');
     r.el.classList.toggle('ready', m.status === 'queued' && !!m.ready);
