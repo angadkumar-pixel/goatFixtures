@@ -6,6 +6,7 @@ const shared = require('../public/js/goat-shared');
 const BOARD_SIZE = 10;
 const uid = () => crypto.randomBytes(5).toString('hex');
 const clean = (s, n = 60) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim().slice(0, n);
+const WHATSAPP = false; // this tournament: no phone numbers, no WhatsApp (Gupshup) messages at all. true = bring them back.
 const DEFAULT_SETTINGS = { notify: false, replayMinutes: 10, matchMinutes: 20, restMinutes: 15, courtNames: '1, 2, 3, 4, 5', courts: 5, liveToTop: true, adSeconds: 8, callMinutes: 5, autoCall: false, autoStart: true, hideCourts: true,
   catStart: { U11: 570, U13: 690, U15: 840, U17: 960 }, autoFill: false }; // category start times (minutes after midnight, India time)
 
@@ -29,6 +30,7 @@ const clearReady = (m) => Object.assign(m, { ready: false, readyFor: null, ready
 // Bring state saved by older versions up to date.
 function migrate(st) {
   st.settings = { ...DEFAULT_SETTINGS, ...(st.settings || {}) };
+  if (!WHATSAPP) st.settings.notify = false;
   if (!String(st.settings.courtNames || '').trim()) { st.settings.courtNames = DEFAULT_SETTINGS.courtNames; st.settings.courts = 5; } // THE GOAT: courts 1–5
   st.matches = st.matches || []; st.done = st.done || [];
   st.rev = st.rev || 0; st.replayNonce = st.replayNonce || 0;
@@ -215,12 +217,12 @@ function makeDraws(st, cats, now) {
 }
 
 // tournament.js (read fresh every time, so an edited file counts without a restart) → {title, subtitle, autoFill, cats}
-// a row: [A1, A2, phone A, B1, B2, phone B] (doubles → "A1 & A2") or the older [team A, phone A, team B, phone B]
+// a row: [A1, A2, B1, B2] → team A "A1 & A2" v team B "B1 & B2" (doubles). With WhatsApp: [A1, A2, phone A, B1, B2, phone B]
 const pairName = (p1, p2) => { const ns = [p1, p2].map((x) => clean(x)).filter(Boolean); return ns.length === 1 && /^bye$/i.test(ns[0]) ? 'Bye' : ns.join(' & '); };
 function row(r) {
   if (!Array.isArray(r)) return r || {};
   if (r.length >= 6) return { a: pairName(r[0], r[1]), phoneA: r[2], b: pairName(r[3], r[4]), phoneB: r[5] };
-  return { a: r[0], phoneA: r[1], b: r[2], phoneB: r[3] };
+  return { a: pairName(r[0], r[1]), b: pairName(r[2], r[3]) };
 }
 function loadTournament() {
   let T;
@@ -494,7 +496,7 @@ function applyAction(st, act, now) {
         courtNames: clean(s.courtNames ?? cur.courtNames ?? '', 60),
         autoCall: s.autoCall ?? cur.autoCall,
         autoStart: s.autoStart ?? cur.autoStart,
-        notify: s.notify ?? cur.notify,
+        notify: WHATSAPP ? (s.notify ?? cur.notify) : false,
         catStart: s.catStart != null ? (typeof s.catStart === 'string' ? shared.parseCatStart(s.catStart) : s.catStart) : cur.catStart || {},
         autoFill: !!(s.autoFill ?? cur.autoFill),
         hideCourts: (s.hideCourts ?? cur.hideCourts) !== false,
@@ -513,4 +515,4 @@ function applyAction(st, act, now) {
 const strip = (m) => { if (!m.contact) return m; const { contact, ...rest } = m; return rest; }; // screens never get phone numbers
 const view = (st, extra = {}) => ({ ...st, matches: st.matches.map(strip), done: st.done.map(strip), boardSize: BOARD_SIZE, now: Date.now(), ...extra });
 
-module.exports = { BOARD_SIZE, clean, newMatch, newState, migrate, normalize, autoStart, apply, view, ops, loadTournament };
+module.exports = { WHATSAPP, BOARD_SIZE, clean, newMatch, newState, migrate, normalize, autoStart, apply, view, ops, loadTournament };

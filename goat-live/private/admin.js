@@ -199,12 +199,12 @@ ${m.a} v ${m.b}${m.nx ? '\n\n' + name + ' goes into the next round.' : ''}
     } else if (a === 'swap') {
       const mine = $('#sheetActs [data-field=swapMine]').value, [oid, os] = $('#sheetActs [data-field=swapWith]').value.split('|');
       const o = find(oid); if (!o) return;
-      if (!confirm(`Swap ${m[mine]} (#${m.no}) with ${o[os]} (#${o.no})?\n\nThey move with their WhatsApp numbers.`)) return;
+      if (!confirm(`Swap ${m[mine]} (#${m.no}) with ${o[os]} (#${o.no})?`)) return;
       const cA = Object.assign({ a: '', b: '' }, contacts[m.id] || {}), cB = o.id === m.id ? cA : Object.assign({ a: '', b: '' }, contacts[o.id] || {});
       const t = cA[mine]; cA[mine] = cB[os]; cB[os] = t;
       if (await act('swap', { idA: m.id, sideA: mine, idB: o.id, sideB: os, contactA: cA, contactB: cB })) { contacts[m.id] = cA; contacts[o.id] = cB; toast('Players swapped', { action: { label: 'Undo', fn: () => act('undo') }, ms: 8000 }); }
     } else if (a === 'unbye') { if (await act('showBye', { id: m.id, on: false })) { toast('Bye taken off the screen'); sheet.close(); } }
-    else if (a === 'top10') { if (!confirm(`Add ${m.a || m.pa} v ${m.b || m.pb} to the top 10?\n\nIt goes on the board, and if WhatsApp is ON the players may get a message (“coming up” / “you're next”).`)) return; if (await act('queue', { id: m.id, on: true })) { toast('Added to the top 10'); sheet.close(); } }
+    else if (a === 'top10') { if (!confirm(`Add ${m.a || m.pa} v ${m.b || m.pb} to the top 10?\n\nIt goes on the board.`)) return; if (await act('queue', { id: m.id, on: true })) { toast('Added to the top 10'); sheet.close(); } }
     else if (a === 'untop') { if (await act('queue', { id: m.id, on: false })) { toast('Taken out of the top 10 (back in its category)'); sheet.close(); } }
     else if (a === 'res-a' || a === 'res-b') {
       const w = a.slice(4), name = w === 'a' ? m.a : m.b;
@@ -466,7 +466,7 @@ ${m.a} v ${m.b}${m.nx ? '\n\n' + name + ' goes into the next round.' : ''}
   });
   // ── tournament.js: start fresh (wipes everything) / update team names + numbers ──
   $('#tourFresh').onclick = async (e) => {
-    if (!confirm('START FRESH from tournament.js?\n\nThis DELETES EVERYTHING in the database: all matches, results, phone numbers and the WhatsApp log. It cannot be undone.\n\nThen the brackets in tournament.js are built (Quarter Finals → Semi Finals → Final for each category).')) return;
+    if (!confirm('START FRESH from tournament.js?\n\nThis DELETES EVERYTHING in the database: all matches and results. It cannot be undone.\n\nThen the brackets in tournament.js are built (Quarter Finals → Semi Finals → Final for each category).')) return;
     if (prompt('Type FRESH to confirm') !== 'FRESH') return toast('Cancelled — nothing changed');
     e.target.disabled = true;
     const r = await act('setup', { fresh: true });
@@ -474,12 +474,12 @@ ${m.a} v ${m.b}${m.nx ? '\n\n' + name + ' goes into the next round.' : ''}
     if (r) toast(`Fresh start: ${(r.cats || []).join(' + ')} — ${r.drawn} matches ready`, { ms: 8000 });
   };
   $('#tourNames').onclick = async (e) => {
-    if (!confirm('Update team names and WhatsApp numbers from tournament.js?\n\nResults so far are kept. If WhatsApp is ON, teams in the top 10 with a new number may get a message.')) return;
+    if (!confirm('Update team names from tournament.js?\n\nResults so far are kept.')) return;
     e.target.disabled = true;
     const r = await act('setup', { fresh: false });
     e.target.disabled = false;
     if (!r) return;
-    toast(r.renamed || r.phones ? `Updated: ${r.renamed} name${r.renamed === 1 ? '' : 's'}, ${r.phones} number${r.phones === 1 ? '' : 's'}` : 'Nothing new in the file (did Vercel finish redeploying?)', { ms: 7000 });
+    toast(r.renamed || r.phones ? `Updated: ${r.renamed} name${r.renamed === 1 ? '' : 's'}` : 'Nothing new in the file (did Vercel finish redeploying?)', { ms: 7000 });
     if (r.skipped && r.skipped.length) toast('Skipped: ' + r.skipped.join(' · '), { error: true, ms: 12000 });
   };
   $('#undoBtn').onclick = () => act('undo');
@@ -566,7 +566,7 @@ ${m.a} v ${m.b}${m.nx ? '\n\n' + name + ' goes into the next round.' : ''}
       const m = S.done.concat(S.matches).find((x) => x.id === fb.dataset.fillbye); if (!m) return;
       const who = m.a || m.b, emptySide = m.bye === 'a' ? 'b' : 'a';
       const name = (prompt(`Late entry: who plays ${who} instead of the bye?\n\nNew player's name:`) || '').trim(); if (!name) return;
-      let phone = (prompt(`${name}'s WhatsApp number (leave empty if you don't have it):`) || '').trim();
+      let phone = '';
       while (phone && badPhone(phone)) { phone = (prompt('That is not a 10-digit mobile number. Type it again (or leave empty):', phone) || '').trim(); }
       if (!confirm(`${m.cat} #${m.no}: ${emptySide === 'a' ? name + ' v ' + who : who + ' v ' + name}\n\nThe bye is replaced by a real match. ${who}'s next-round match waits for this result again.`)) return;
       const c = Object.assign({ a: '', b: '' }, contacts[m.id] || {}); c[emptySide] = phone;
@@ -583,13 +583,13 @@ The result is undone and the match waits to be played again${m.nx ? '; the next-
     const by = e.target.closest('[data-bye]');
     if (by) { e.stopPropagation(); by.disabled = true; const r = await act('showBye', { id: by.dataset.id, on: by.dataset.bye === 'on' }); if (r) toast(by.dataset.bye === 'on' ? 'Bye shown on the board' : 'Bye taken off the screen'); return; }
     const q = e.target.closest('[data-q]');
-    if (q && q.dataset.q === 'on') { const qm = find(q.dataset.id); if (qm && !confirm(`Add ${qm.a || qm.pa} v ${qm.b || qm.pb} to the top 10?\n\nIt goes on the board, and if WhatsApp is ON the players may get a message (“coming up” / “you're next”).`)) return; }
+    if (q && q.dataset.q === 'on') { const qm = find(q.dataset.id); if (qm && !confirm(`Add ${qm.a || qm.pa} v ${qm.b || qm.pb} to the top 10?\n\nIt goes on the board.`)) return; }
     if (q) { e.stopPropagation(); q.disabled = true; const r = await act('queue', { id: q.dataset.id, on: q.dataset.q === 'on' }); if (r) toast(q.dataset.q === 'on' ? 'Added to the top 10' : 'Taken out of the top 10'); return; }
     const el = e.target.closest('.bm[data-id]'); if (el && el.dataset.id) openSheet(el.dataset.id);
   });
   $('#catBody').addEventListener('keydown', (e) => { if (e.key === 'Enter') { const el = e.target.closest('.bm[data-id]'); if (el && el.dataset.id) openSheet(el.dataset.id); } });
   $('#catFill').onclick = async () => {
-    if (!confirm(`Fill the top 10 with the next ready ${openCat} matches?\n\nThey go on the board, and if WhatsApp is ON their players may get messages.`)) return; const r = await act('fill', { cat: openCat }); if (r) toast(r.added ? `${r.added} ${openCat} match${r.added > 1 ? 'es' : ''} added to the top 10` : `No more ${openCat} matches ready (players not known yet), or the top 10 is full`); };
+    if (!confirm(`Fill the top 10 with the next ready ${openCat} matches?\n\nThey go on the board.`)) return; const r = await act('fill', { cat: openCat }); if (r) toast(r.added ? `${r.added} ${openCat} match${r.added > 1 ? 'es' : ''} added to the top 10` : `No more ${openCat} matches ready (players not known yet), or the top 10 is full`); };
   $('#catDel').onclick = () => { if (confirm(`Delete the whole ${openCat} draw (all its matches and results)?\n\nOnly do this to import it again. You can Undo right after.`)) act('removeCat', { cat: openCat }).then((r) => { if (r) { toast(`${openCat} draw deleted`, { action: { label: 'Undo', fn: () => act('undo') }, ms: 9000 }); catDlg.close(); } }); };
   catDlg.querySelectorAll('[data-close]').forEach((b) => (b.onclick = () => catDlg.close()));
   catDlg.addEventListener('close', () => { openCat = null; renderCats(); });

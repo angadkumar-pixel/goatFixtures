@@ -309,3 +309,6 @@ dialog.catdlg[open] { display: flex; }
 .nowin-tag { color: #ff8a98; font: 700 10px Inter, sans-serif; letter-spacing: .5px; margin-right: 4px; }
 .tourform p { margin: 0; font-size: 13px; line-height: 1.45; opacity: .9; } .tourform code { font-size: 12px; }
 .catbar:has(.import-big) { flex-wrap: wrap; }
+
+/* this tournament: no phone numbers / WhatsApp */
+#waBox, #noPhoneBox, #failBox, .addrow input[type=tel], #editForm .two:has(input[type=tel]) { display: none !important; }
