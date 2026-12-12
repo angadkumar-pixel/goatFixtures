@@ -54,11 +54,13 @@ module.exports = {
           ['Gaurav', 'Prakash'],       // T1
           ['Aman', 'Vanshaj'],         // T2
           ['Shivam', 'Harsh'],         // T3
+          ['Jagdish', 'Abhinav'],      // T7 (added)
         ] },
         { name: 'Pool 2', teams: [
           ['Karan', 'Abhishek'],       // T4
           ['Bhavuk', 'GK'],            // T5
-          ['Shubham', 'Jasmit'],        // T6
+          ['Shubham', 'Jasmit'],       // T6
+          ['Devang', 'Aman'],          // T8 (added)
         ] },
       ],
       final: 'pool winners',   // Final: winner of Pool 1 v winner of Pool 2 (you choose them in the Control Room)

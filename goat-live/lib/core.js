@@ -194,6 +194,7 @@ function finish(st, m, winner, now, wo) {
 // pools taking turns, never a team twice in a row when it can be helped. Then the Final from the standings.
 function rrRounds(n) {
   if (n === 3) return [[[0, 1]], [[0, 2]], [[1, 2]]]; // 3 teams: T1 v T2, T1 v T3, T2 v T3 (the organiser's order)
+  if (n === 4) return [[[0, 1], [2, 3]], [[0, 2], [1, 3]], [[0, 3], [1, 2]]]; // 4 teams: T1 v T2 first
   const ids = Array.from({ length: n }, (_, i) => i); if (n % 2) ids.push(null);
   const m = ids.length, rounds = [];
   for (let r = 0; r < m - 1; r++) {
@@ -367,7 +368,7 @@ function applyAction(st, act, now) {
       if (T.autoFill) tournamentOrder(st, T);
       const all = () => st.matches.concat(st.done), have = act._contacts || {};
       if (!T.cats.some((c) => all().some((m) => m.cat === c.cat))) throw new Error('These categories are not set up yet — use “Start fresh from tournament file” first');
-      let renamed = 0, phones = 0; const skipped = [];
+      let renamed = 0, phones = 0, added = 0, reorder = false; const skipped = [];
       T.cats.forEach((c) => {
         const map = {}; // old name → new name, applied all at once (so swapping two names works)
         if (c.pools) { // pools: each match knows its teams' slots ('Pool 1:3')
@@ -375,6 +376,14 @@ function applyAction(st, act, now) {
           all().forEach((m) => { if (m.cat !== c.cat) return; ['a', 'b'].forEach((s) => { const w = want[m['t' + s]]; if (w && m[s] && m[s] !== w && !map[m[s]]) { map[m[s]] = w; renamed++; } }); });
           if (!all().some((m) => m.cat === c.cat && (m.ta || m.tb))) skipped.push(c.cat + ': set up as a knockout — use Start fresh for pools');
           all().forEach((m) => { if (m.cat === c.cat) ['a', 'b'].forEach((s) => { if (m[s] && Object.prototype.hasOwnProperty.call(map, m[s])) m[s] = map[m[s]]; }); });
+          // teams added to a pool: create their matches (results so far are kept) and renumber to the file's order
+          const pk = (a, b) => [a, b].sort().join('|');
+          poolMatches(Object.assign({}, c)).forEach((x) => {
+            const cur = x.rd === 'F' ? all().find((m) => m.cat === c.cat && m.rd === 'F')
+              : all().find((m) => m.cat === c.cat && m.ta && pk(m.ta, m.tb) === pk(x.ta, x.tb));
+            if (cur) { if (cur.no !== x.no) { cur.no = x.no; reorder = true; } if (x.rd === 'F') Object.assign(cur, { fa: x.fa, fb: x.fb, pa: x.pa, pb: x.pb }); return; }
+            st.matches.push(newMatch(Object.assign({}, x, { hold: true }))); added++; reorder = true;
+          });
           return;
         }
         if (!c.pairs) return;
@@ -393,7 +402,13 @@ function applyAction(st, act, now) {
         // rename each team everywhere in its category: later rounds and results too
         all().forEach((m) => { if (m.cat === c.cat) ['a', 'b'].forEach((s) => { if (m[s] && Object.prototype.hasOwnProperty.call(map, m[s])) m[s] = map[m[s]]; }); });
       });
-      return { renamed, phones, skipped };
+      if (reorder && T.autoFill) { // order of play = the file's order again (live / called matches stay on top)
+        const cats = T.cats.map((c) => c.cat);
+        st.matches.forEach((m) => { if (m.status === 'queued' && cats.includes(m.cat)) m.hold = true; });
+        tournamentOrder(st, T);
+      }
+      if (added || reorder) { settle(st, now); o.rebalance(now); }
+      return { renamed, phones, skipped, added };
     }
     case 'queue': { // add to / take out of the order of play (top 10)
       const list = (Array.isArray(act.ids) ? act.ids : [act.id]).map((i) => st.matches.find((x) => x.id === i)).filter(Boolean);
