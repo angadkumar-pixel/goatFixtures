@@ -178,12 +178,13 @@
     const s = Math.max(0, Math.ceil((at - GoatLive.now()) / 1000));
     return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   }
+  const showCourts = (s) => !!(s && s.settings && s.settings.hideCourts === false); // court numbers are hidden unless switched on
   function chipHTML(m) {
-    const ct = m.court ? ` · COURT ${esc(m.court)}` : '';
+    const sc = showCourts(latest), ct = sc && m.court ? ` · COURT ${esc(m.court)}` : '';
     if (m.status === 'live') return m.ending ? `FINISHING${ct}` : `<span class="dot"></span>LIVE${ct}`;
-    if (m.status === 'called') return `COURT ${esc(m.court)} · <span class="cd-label">STARTS IN</span> <span class="cd">${fmtLeft(m.callAt)}</span>`;
+    if (m.status === 'called') return `${sc ? 'COURT ' + esc(m.court) + ' · ' : ''}<span class="cd-label">STARTS IN</span> <span class="cd">${fmtLeft(m.callAt)}</span>`;
     if (m.status === 'bye') return 'BYE' + (m.byeTo ? ' · THROUGH TO ' + esc((RN[m.byeTo] || m.byeTo).toUpperCase()) : ' · THROUGH');
-    if (m.ready) return `BE READY${m.readyCourt ? ' · COURT ' + esc(m.readyCourt) : ''}`;
+    if (m.ready) return `BE READY${sc && m.readyCourt ? ' · COURT ' + esc(m.readyCourt) : ''}`;
     if (!m.time) return 'TO BE DECIDED';
     return `<span class="est">EST</span>${esc(GoatLive.fmtTime(m.time))}`; // tentative time
   }

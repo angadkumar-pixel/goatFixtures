@@ -6,7 +6,7 @@ const shared = require('../public/js/goat-shared');
 const BOARD_SIZE = 10;
 const uid = () => crypto.randomBytes(5).toString('hex');
 const clean = (s, n = 60) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim().slice(0, n);
-const DEFAULT_SETTINGS = { notify: false, replayMinutes: 10, matchMinutes: 20, restMinutes: 15, courtNames: '1, 2, 3, 4, 5', courts: 5, liveToTop: true, adSeconds: 8, callMinutes: 5, autoCall: false, autoStart: true,
+const DEFAULT_SETTINGS = { notify: false, replayMinutes: 10, matchMinutes: 20, restMinutes: 15, courtNames: '1, 2, 3, 4, 5', courts: 5, liveToTop: true, adSeconds: 8, callMinutes: 5, autoCall: false, autoStart: true, hideCourts: true,
   catStart: { U11: 570, U13: 690, U15: 840, U17: 960 }, autoFill: false }; // category start times (minutes after midnight, India time)
 
 // Knockout fields (draws only): cat 'U13' · rd 'QF' · no 5 (match number in its category) · pa/pb 'Winner of #3' while unknown
@@ -60,7 +60,7 @@ function ops(st) {
   const liveCount = (exceptId) => st.matches.filter((m) => isActive(m) && m.id !== exceptId).length;
   const courtNames = () => shared.courtList(st.settings);
   const courtCap = () => courtNames().length;
-  const capError = () => new Error(`All ${courtCap()} courts are busy. End a match first.`);
+  const capError = () => new Error(`${courtCap()} matches are already being played. End one first.`);
   function moveTo(id, to) {
     const from = idxOf(id);
     if (from < 0) return;
@@ -497,6 +497,7 @@ function applyAction(st, act, now) {
         notify: s.notify ?? cur.notify,
         catStart: s.catStart != null ? (typeof s.catStart === 'string' ? shared.parseCatStart(s.catStart) : s.catStart) : cur.catStart || {},
         autoFill: !!(s.autoFill ?? cur.autoFill),
+        hideCourts: (s.hideCourts ?? cur.hideCourts) !== false,
       };
       break;
     }

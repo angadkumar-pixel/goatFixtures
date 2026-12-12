@@ -9,6 +9,8 @@
   const find = (id) => S && S.matches.find((m) => m.id === id);
   const idx = (id) => S.matches.findIndex((m) => m.id === id);
   const courts = () => (S ? GoatShared.courtList(S.settings).length : 4);
+  const sc = () => !!(S && S.settings && S.settings.hideCourts === false); // show court numbers? (off = hidden everywhere)
+  const C = (c, pre = 'C', post = ' · ') => (sc() ? pre + esc(c || '?') + post : '');
   const fmtDur = (min) => (min >= 60 ? `${Math.floor(min / 60)}h ${min % 60}m` : `${min}m`);
   const played = (m) => (m.startedAt ? fmtDur(Math.max(0, Math.round((GoatLive.now() - m.startedAt) / 60000))) : '');
   const fmtLeft = (at) => { const s = Math.max(0, Math.ceil((at - GoatLive.now()) / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
@@ -55,9 +57,9 @@
   // badge text shown on every row: court + live / countdown / be ready / time
   function badge(m) {
     if (m.status === 'bye') return 'BYE · on screen';
-    if (m.status === 'live') return `C${esc(m.court || '?')} · ${m.ending ? 'FINISHING' : 'LIVE'}`;
-    if (m.status === 'called') return `C${esc(m.court)} · <span class="cd" data-at="${m.callAt}">${fmtLeft(m.callAt)}</span>`;
-    if (m.ready) return `READY · C${esc(m.readyCourt || '?')}`;
+    if (m.status === 'live') return `${C(m.court)}${m.ending ? 'FINISHING' : 'LIVE'}`;
+    if (m.status === 'called') return `${C(m.court, 'C', ' · ') || 'STARTS IN '}<span class="cd" data-at="${m.callAt}">${fmtLeft(m.callAt)}</span>`;
+    if (m.ready) return `READY${C(m.readyCourt, ' · C', '')}`;
     if (m.hold && m.status === 'queued') return known(m) ? 'not in top 10' : 'waiting';
     if (!m.time) return 'waiting';
     return `~${GoatLive.fmtTime(m.time)}${m.delay ? ` <small>+${m.delay}′</small>` : ''}`; // tentative
@@ -80,7 +82,7 @@
     queueList.innerHTML = queue.length
       ? shown.map((m, i) => rowHTML(m, i + n)).join('') + (queue.length > QN ? `<li class="more"><button type="button">${showAllQueue ? 'Show fewer' : `Show ${queue.length - QN} more`}</button></li>` : '')
       : '<li class="empty">Nothing waiting — add matches from a category above</li>';
-    $('#boardCount').textContent = `${S.matches.filter((m) => m.status === 'live').length}/${courts()} courts live`;
+    $('#boardCount').textContent = sc() ? `${S.matches.filter((m) => m.status === 'live').length}/${courts()} courts live` : `${S.matches.filter((m) => m.status === 'live').length} live`;
     $('#queueCount').textContent = queue.length ? `${queue.length} waiting` : '';
     const result = (m) => (m.cat ? tag(m) : '') + (m.wo ? '<small class="wo">W/O</small> ' : '') + (!m.winner ? '<small class="nowin-tag">DONE · WINNER NOT CHOSEN</small> ' : '') + (m.winner ? `${m.winner === 'a' ? '<b class="won">🏆 ' + esc(m.a) + '</b>' : esc(m.a)}<i>V</i>${m.winner === 'b' ? '<b class="won">🏆 ' + esc(m.b) + '</b>' : esc(m.b)}` : vs(m));
     const doneReal = S.done.filter((m) => !m.bye);
@@ -100,10 +102,10 @@
     if (!m) { sheet.close(); return; }
     $('#sheetTitle').innerHTML = (m.cat ? `<small class="sheet-tag">${esc(m.cat)} · ${esc(RN[m.rd] || m.rd)} · Match #${m.no}</small>` : '') + vs(m);
     const pos = idx(m.id) + 1;
-    const sub = m.status === 'live' ? `Court ${esc(m.court || '–')} · live for ${played(m) || '0m'}`
-      : m.status === 'called' ? `Court ${esc(m.court)} · starts in <span class="cd" data-at="${m.callAt}">${fmtLeft(m.callAt)}</span>`
+    const sub = m.status === 'live' ? `${C(m.court, 'Court ')}live for ${played(m) || '0m'}`
+      : m.status === 'called' ? `${C(m.court, 'Court ')}starts in <span class="cd" data-at="${m.callAt}">${fmtLeft(m.callAt)}</span>`
       : m.hold ? 'Not in the top 10 yet — add it when you want it played'
-      : `${m.ready ? `Be ready for Court ${esc(m.readyCourt || '–')} · ` : ''}#${pos} in order · ${m.time ? 'around ' + GoatLive.fmtTime(m.time) + ' (tentative)' : 'waiting for the earlier round'}`;
+      : `${m.ready ? `Be ready${C(m.readyCourt, ' for Court ', '')} · ` : ''}#${pos} in order · ${m.time ? 'around ' + GoatLive.fmtTime(m.time) + ' (tentative)' : 'waiting for the earlier round'}`;
     $('#sheetSub').innerHTML = sub;
     const courtSel = (cur, name = 'court') => {
       let o = cur ? '' : '<option value="">Next free court</option>';
@@ -123,7 +125,7 @@
         <div class="win-row"><button type="button" class="big end" data-act="win-a">🏆 ${esc(m.a || 'Player A')}</button>
           <button type="button" class="big end" data-act="win-b">🏆 ${esc(m.b || 'Player B')}</button></div>
         <button type="button" class="ghost small" data-act="end">End without a result</button>
-        <div class="line"><label>Court</label>${courtSel(m.court)}</div>`;
+        ${sc() ? `<div class="line"><label>Court</label>${courtSel(m.court)}</div>` : ''}`;
     } else if (m.status === 'called') {
       const left = Math.max(0, Math.round((m.callAt - GoatLive.now()) / 60000));
       h = `<div class="line"><label>Start in</label><input type="number" inputmode="numeric" min="0" max="120" value="${left}" data-field="mins"><label>min</label>
@@ -131,16 +133,16 @@
         <button type="button" class="big go" data-act="startnow">▶ Start now</button>
         <button type="button" class="big stop" data-act="stop">■ Stop countdown (back to waiting)</button>
         <button type="button" class="big out-big" data-act="untop">↩ Take out of the top 10</button>
-        <div class="line"><label>Court</label>${courtSel(m.court)}</div>`;
+        ${sc() ? `<div class="line"><label>Court</label>${courtSel(m.court)}</div>` : ''}`;
     } else {
       const full = onCourt() >= courts();
-      const why = !known(m) ? `Waiting for ${[m.a ? '' : m.pa, m.b ? '' : m.pb].filter(Boolean).join(' and ')} — or type the names below` : full ? `All ${courts()} courts busy` : '';
+      const why = !known(m) ? `Waiting for ${[m.a ? '' : m.pa, m.b ? '' : m.pb].filter(Boolean).join(' and ')} — or type the names below` : full ? (sc() ? `All ${courts()} courts busy` : `${courts()} matches already being played — end one first`) : '';
       const wo = (known(m) ? `<div class="win-label">Already played? Enter the winner</div><div class="win-row"><button type="button" class="big end" data-act="res-a">🏆 ${esc(m.a)}</button><button type="button" class="big end" data-act="res-b">🏆 ${esc(m.b)}</button></div>` : '') + (known(m) ? `<div class="win-label">Player didn't turn up? (walkover)</div><div class="win-row"><button type="button" class="wo-btn" data-act="wo-a">${esc(m.a)} goes through</button><button type="button" class="wo-btn" data-act="wo-b">${esc(m.b)} goes through</button></div>` : '');
       h = `<div class="line"><label>Delay by</label><input type="number" inputmode="numeric" min="0" max="180" value="${m.delay || 0}" data-field="delay"><label>min</label>
           <button type="button" data-act="setdelay">Set</button></div>
-        <div class="line"><label>Court</label>${courtSel(m.readyCourt || '', 'startCourt')}</div>
+        ${sc() ? `<div class="line"><label>Court</label>${courtSel(m.readyCourt || '', 'startCourt')}</div>` : ''}
         ${why ? `<p class="why">${why}</p>` : ''}
-        <button type="button" class="big go" data-act="call" ${why ? 'disabled' : ''}>📣 Call to court (${(S.settings && S.settings.callMinutes) || 5} min countdown)</button>
+        <button type="button" class="big go" data-act="call" ${why ? 'disabled' : ''}>📣 ${sc() ? 'Call to court' : 'Call the match'} (${(S.settings && S.settings.callMinutes) || 5} min countdown)</button>
         <button type="button" class="big start" data-act="start" ${why ? 'disabled' : ''}>● Start match now</button>
         ${m.hold ? '<button type="button" class="big top10" data-act="top10">＋ Add to the top 10 (order of play)</button>' : '<button type="button" class="big out-big" data-act="untop">↩ Take out of the top 10 (added by mistake)</button>'}${wo}`;
     }
@@ -185,13 +187,13 @@ ${m.a} v ${m.b}${m.nx ? '\n\n' + name + ' goes into the next round.' : ''}
     }
     else if (a === 'stop') { await act('live', { id: m.id, live: false }); toast('Countdown stopped'); }
     else if (a === 'call') {
-      const c = $('#sheetActs [data-field=startCourt]').value;
+      const c = ($('#sheetActs [data-field=startCourt]') || {}).value;
       const r = await act('call', c ? { id: m.id, court: c } : { id: m.id });
-      if (r && r.called) { toast(`${m.a} v ${m.b} called to Court ${r.called.court}`); sheet.close(); }
+      if (r && r.called) { toast(`${m.a} v ${m.b} called${sc() ? ' to Court ' + r.called.court : ''}`); sheet.close(); }
     }
     else if (a === 'startnow') { await act('live', { id: m.id, live: true }); sheet.close(); }
     else if (a === 'start') {
-      const c = $('#sheetActs [data-field=startCourt]').value;
+      const c = ($('#sheetActs [data-field=startCourt]') || {}).value;
       await act('live', c ? { id: m.id, live: true, court: c } : { id: m.id, live: true });
       sheet.close();
     } else if (a === 'swap') {
@@ -247,7 +249,7 @@ ${m.a} v ${m.b}${m.nx ? '\n\n' + name + ' goes into the next round.' : ''}
   async function endMatch(m, winner) {
     const r = await act('end', winner ? { id: m.id, winner } : { id: m.id });
     if (!r) return;
-    const next = r.called ? ` · ${r.called.a} v ${r.called.b} → Court ${r.called.court}` : '';
+    const next = r.called ? ` · ${r.called.a} v ${r.called.b}${sc() ? ' → Court ' + r.called.court : ' called'}` : '';
     const won = winner ? `${winner === 'a' ? m.a : m.b} won` : `Ended ${m.a} v ${m.b}`;
     toast(`${won}${next}`, { action: { label: 'Undo', fn: () => act('undo') }, ms: 8000 });
   }
@@ -454,13 +456,13 @@ ${m.a} v ${m.b}${m.nx ? '\n\n' + name + ' goes into the next round.' : ''}
     const s = S.settings || {}, f = $('#setForm'), list = GoatShared.courtList(s);
     $('#setSum').textContent = `Courts ${list.join(', ')} · ${s.matchMinutes || 20} min · rest ${s.restMinutes ?? 15} min${s.autoFill ? ' · AUTO top 10' : ''}${s.autoCall ? ' · auto-call ON' : ''}`;
     if (f.contains(document.activeElement)) return;
-    f.courtNames.value = list.join(', '); f.matchMinutes.value = s.matchMinutes || 20; f.restMinutes.value = s.restMinutes ?? 15; f.callMinutes.value = s.callMinutes ?? 5; f.catStart.value = GoatShared.fmtCatStart(s.catStart); f.autoFill.checked = !!s.autoFill; f.autoCall.checked = !!s.autoCall;
+    f.courtNames.value = list.join(', '); f.matchMinutes.value = s.matchMinutes || 20; f.restMinutes.value = s.restMinutes ?? 15; f.callMinutes.value = s.callMinutes ?? 5; f.catStart.value = GoatShared.fmtCatStart(s.catStart); f.autoFill.checked = !!s.autoFill; f.autoCall.checked = !!s.autoCall; f.showCourts.checked = s.hideCourts === false;
   }
   $('#setForm').addEventListener('submit', async (e) => {
     e.preventDefault(); const f = e.target;
     const names = f.courtNames.value.split(/[,\s]+/).filter(Boolean);
     if (!names.length) return toast('Enter the court numbers, e.g. 1, 2, 3, 5', { error: true });
-    if (await act('settings', { settings: { courtNames: names.join(', '), matchMinutes: +f.matchMinutes.value, restMinutes: +f.restMinutes.value, callMinutes: +f.callMinutes.value, catStart: f.catStart.value, autoFill: f.autoFill.checked, autoCall: f.autoCall.checked } })) { toast('Saved'); f.querySelector('button').blur(); }
+    if (await act('settings', { settings: { courtNames: names.join(', '), matchMinutes: +f.matchMinutes.value, restMinutes: +f.restMinutes.value, callMinutes: +f.callMinutes.value, catStart: f.catStart.value, autoFill: f.autoFill.checked, autoCall: f.autoCall.checked, hideCourts: !f.showCourts.checked } })) { toast('Saved'); f.querySelector('button').blur(); }
   });
   // ── tournament.js: start fresh (wipes everything) / update team names + numbers ──
   $('#tourFresh').onclick = async (e) => {
@@ -511,8 +513,8 @@ ${m.a} v ${m.b}${m.nx ? '\n\n' + name + ' goes into the next round.' : ''}
     else if (done) { cls = m.bye ? 'done bye' : 'done'; foot = m.bye ? `<button type="button" class="mini" data-bye="on" data-id="${m.id}">📺 Show on screen</button><button type="button" class="mini add" data-fillbye="${m.id}">＋ Add player (replace bye)</button>`
         : (!m.winner ? ['a', 'b'].filter((k) => m[k]).map((k) => `<button type="button" class="mini add" data-setwin="${m.id}|${k}">🏆 ${esc(m[k])} won</button>`).join('') : '') + `<button type="button" class="mini" data-restore-card="${m.id}">↶ Restore</button>`;
       chip = m.bye ? 'BYE' : m.winner ? (m.wo ? 'W/O' : 'DONE ✓') : 'DONE · WINNER NOT CHOSEN'; if (!m.bye && !m.winner) cls += ' nowin';
-    } else if (m.status === 'live') { cls = 'live'; chip = `LIVE · C${esc(m.court)}`; }
-    else if (m.status === 'called') { cls = 'live'; chip = `C${esc(m.court)} · <span class="cd" data-at="${m.callAt}">${fmtLeft(m.callAt)}</span>`; }
+    } else if (m.status === 'live') { cls = 'live'; chip = `LIVE${C(m.court, ' · C', '')}`; }
+    else if (m.status === 'called') { cls = 'live'; chip = `${C(m.court)}<span class="cd" data-at="${m.callAt}">${fmtLeft(m.callAt)}</span>`; }
     else if (!m.hold) { cls = 'in'; chip = `TOP 10 · #${ord.indexOf(m) + 1}`; foot = `<button type="button" class="mini" data-q="off" data-id="${m.id}">− Take out</button>`; }
     else if (known(m)) { cls = 'ready'; foot = `<button type="button" class="mini add" data-q="on" data-id="${m.id}">＋ Top 10</button>`; }
     else chip = 'WAITING';

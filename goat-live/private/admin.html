@@ -44,11 +44,12 @@
     <button type="button" id="bulkBtn" class="bulk-btn">⇪ Import draw / bulk add (Excel or paste)</button>
     <details class="setbox" id="setBox"><summary>⚙ Courts &amp; timing <span id="setSum"></span></summary>
       <form id="setForm" class="setform" autocomplete="off">
-        <label>Courts<input name="courtNames" placeholder="1, 2, 3, 5"></label>
+        <label>Courts (= matches at the same time)<input name="courtNames" placeholder="1, 2, 3, 5"></label>
         <label>Minutes per match<input name="matchMinutes" type="number" min="5" max="120"></label>
         <label>Rest between a kid's matches (min)<input name="restMinutes" type="number" min="0" max="120"></label>
         <label>“Starts in” countdown (min)<input name="callMinutes" type="number" min="0" max="60"></label>
         <label class="wide">Category start times<input name="catStart" placeholder="Girls Doubles 10:00, Boys Doubles 2pm"></label>
+        <label class="check wide"><input name="showCourts" type="checkbox"> Show court numbers (board, Control Room). Off = no court numbers anywhere.</label>
         <label class="check wide"><input name="autoCall" type="checkbox"> When a court becomes free, call the first match of the top 10 to it (WhatsApp “You’re next, court N” goes out; you can still change the court). Off = you call every match yourself.</label>
         <label class="check wide"><input name="autoFill" type="checkbox"> Automatic: keep the top 10 filled by itself (oldest category first, only after its start time). Off = you add matches yourself.</label>
         <button class="primary" type="submit">Save</button>
