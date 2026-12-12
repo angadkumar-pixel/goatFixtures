@@ -539,7 +539,12 @@ ${m.a} v ${m.b}${m.nx ? '\n\n' + name + ' goes into the next round.' : ''}
     const pools = rds.filter((rd) => ms.some(([m]) => m.rd === rd && (m.ta || m.tb))), everyone = S.matches.concat(S.done);
     const table = pools.map((p) => { const s = GoatShared.standings(everyone, c, p);
       return `<table class="standings"><caption>${esc(p)} — standings${s.complete ? ' (final)' : ''}</caption><tr><th>#</th><th>Team</th><th>P</th><th>W</th><th>L</th></tr>${s.rows.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.name)}</td><td>${r.p}</td><td><b>${r.w}</b></td><td>${r.l}</td></tr>`).join('')}</table>`; }).join('');
-    body.innerHTML = (table ? `<div class="standings-wrap">${table}<p class="draw-note">Most wins first; level on wins → the winner of their match. The Final fills itself in when the pool is finished. A tie that can't be split: tap the Final and type the names.</p></div>` : '') + `<div class="bracket">${rds.map((rd) => {
+    const fins = ms.filter(([m, d]) => !d && (m.fa || m.fb)).map(([m]) => m);
+    const opts = (f, cur) => { const p = (f || '').split('#')[0], names = GoatShared.standings(everyone, c, p).rows.map((r) => r.name); return '<option value="">— choose —</option>' + names.map((n) => `<option${n === cur ? ' selected' : ''}>${esc(n)}</option>`).join(''); };
+    const pick = fins.map((m) => `<form class="finpick" data-id="${m.id}"><b>🏆 Choose finalists — ${esc(RN[m.rd] || m.rd)}</b><label>${esc(m.pa || 'Team A')}<select name="a">${opts(m.fa, m.a)}</select></label><label>${esc(m.pb || 'Team B')}<select name="b">${opts(m.fb, m.b)}</select></label><button>Save finalists</button></form>`).join('');
+    const keep = [...body.querySelectorAll('.finpick select')].map((s) => [s.form.dataset.id, s.name, s.value]);
+    setTimeout(() => keep.forEach(([id, n, v]) => { const s = body.querySelector(`.finpick[data-id="${id}"] select[name="${n}"]`); if (s && v) s.value = v; }));
+    body.innerHTML = pick + (table ? `<div class="standings-wrap">${table}<p class="draw-note">Wins only (a guide). When the pools are finished, you choose the two Final teams at the top.</p></div>` : '') + `<div class="bracket">${rds.map((rd) => {
       const list = ms.filter(([m]) => m.rd === rd).sort((x, y) => x[0].no - y[0].no);
       const todo = list.filter(([, d]) => !d).length;
       return `<section class="rcol"><h4>${esc(RN[rd] || rd)}<small>${todo ? todo + ' to play' : 'done ✓'}</small></h4><div class="rlist">${list.map(([m, d]) => card(m, d)).join('')}</div></section>`;
@@ -590,6 +595,9 @@ The result is undone and the match waits to be played again${m.nx ? '; the next-
     if (q) { e.stopPropagation(); q.disabled = true; const r = await act('queue', { id: q.dataset.id, on: q.dataset.q === 'on' }); if (r) toast(q.dataset.q === 'on' ? 'Added to the top 10' : 'Taken out of the top 10'); return; }
     const el = e.target.closest('.bm[data-id]'); if (el && el.dataset.id) openSheet(el.dataset.id);
   });
+  $('#catBody').addEventListener('submit', async (e) => { const f = e.target.closest('.finpick'); if (!f) return; e.preventDefault();
+    if (!f.a.value || !f.b.value) return toast('Choose both teams'); if (f.a.value === f.b.value) return toast('Choose two different teams');
+    if (await act('update', { id: f.dataset.id, a: f.a.value, b: f.b.value })) toast(`Final set: ${f.a.value} v ${f.b.value}`); });
   $('#catBody').addEventListener('keydown', (e) => { if (e.key === 'Enter') { const el = e.target.closest('.bm[data-id]'); if (el && el.dataset.id) openSheet(el.dataset.id); } });
   $('#catFill').onclick = async () => {
     if (!confirm(`Fill the top 10 with the next ready ${openCat} matches?\n\nThey go on the board.`)) return; const r = await act('fill', { cat: openCat }); if (r) toast(r.added ? `${r.added} ${openCat} match${r.added > 1 ? 'es' : ''} added to the top 10` : `No more ${openCat} matches ready (players not known yet), or the top 10 is full`); };

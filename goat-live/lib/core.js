@@ -222,6 +222,7 @@ function poolMatches(c) {
 }
 // A Final fed by pools gets its teams as soon as the pool standings decide them (a tie → the organiser types the names in).
 function poolAdvance(st) {
+  if (!st.settings || !st.settings.autoFinal) return; // organiser picks the finalists by hand (Control Room → category → Choose finalists)
   const all = st.matches.concat(st.done);
   st.matches.forEach((m) => {
     if (m.status !== 'queued' || !(m.fa || m.fb)) return;
