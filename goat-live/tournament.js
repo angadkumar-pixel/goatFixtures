@@ -41,7 +41,7 @@ module.exports = {
         { name: 'Pool 2', teams: [
           ['Bhumika', 'Isha'],         // T4
           ['Lavisha', 'Khushi'],       // T5
-          ['Suhani', 'Pooja'],         // T6
+          ['Sumedha', 'Pooja'],         // T6
         ] },
       ],
       final: 'pool winners',   // Final: winner of Pool 1 v winner of Pool 2 (you choose them in the Control Room)
@@ -57,8 +57,8 @@ module.exports = {
         ] },
         { name: 'Pool 2', teams: [
           ['Karan', 'Abhishek'],       // T4
-          ['Bhavuk', 'Player 5'],      // T5 (partner to come)
-          ['Player 6', 'Player 6b'],   // T6 (names to come)
+          ['Bhavuk', 'GK'],            // T5
+          ['Shubham', 'Jasmit'],        // T6
         ] },
       ],
       final: 'pool winners',   // Final: winner of Pool 1 v winner of Pool 2 (you choose them in the Control Room)
