@@ -29,27 +29,33 @@ module.exports = {
   // and keep the top 10 filled by itself as Semi Finals / Finals become known. false = you add them yourself.
   autoFill: true,
 
+  // Timing (tentative times on the board): both categories play side by side, a match every 20 minutes:
+  //   Match 1 11:00 · Match 2 11:20 · Match 3 11:40 · Match 4 12:00 · SF1 12:20 · SF2 12:40 · Final 13:00
+  matchesAtOnce: 2,     // one Boys + one Girls match at the same time
+  matchMinutes: 20,
+  restMinutes: 0,       // no forced rest, so the Final can follow SF2 straight away (13:00)
+
   categories: [
     {
-      name: 'Boys Doubles',
-      start: '',            // optional start time, e.g. '10:00' or '2pm' (India time). '' = no fixed start
+      name: 'Boys Doubles',   // sheet "Badminton- Men"
+      start: '11:00',         // start time (India time)
       quarterFinals: [
-        //  Team A: player 1, player 2    Team B: player 1, player 2
-        ['Player 1', 'Player 2',     'Player 3', 'Player 4'  ],   // QF 1
-        ['Player 5', 'Player 6',     'Player 7', 'Player 8'  ],   // QF 2
-        ['Player 9', 'Player 10',    'Player 11', 'Player 12'],   // QF 3
-        ['Player 13', 'Player 14',   'Player 15', 'Player 16'],   // QF 4
-      ],
+        //  Team A: player 1, player 2                       Team B: player 1, player 2
+        ['Sanchit Gupta',       'Karan Singh',               'Player 8-1',     'Player 8-2'      ],   // Match 1 (QF 1)  11:00
+        ['Aman Agarwal',        'Priyanshu Rajput',          'Player 7-1',     'Player 7-2'      ],   // Match 2 (QF 2)  11:20
+        ['Prakash Leon Crasto', 'Harsh Yadav',               'Player 6-1',     'Player 6-2'      ],   // Match 3 (QF 3)  11:40
+        ['Anmol Khanna',        'Rahul Jain',                'Vanshaj Arora',  'Shivam Bhatnagar'],   // Match 4 (QF 4)  12:00
+      ],                                                     // SF1 = W1 v W2 12:20 · SF2 = W3 v W4 12:40 · Final 13:00
     },
     {
-      name: 'Girls Doubles',
-      start: '',
+      name: 'Girls Doubles',  // sheet "Badminton- Women"
+      start: '11:00',
       quarterFinals: [
-        ['Player 17', 'Player 18',   'Player 19', 'Player 20'],   // QF 1
-        ['Player 21', 'Player 22',   'Player 23', 'Player 24'],   // QF 2
-        ['Player 25', 'Player 26',   'Player 27', 'Player 28'],   // QF 3
-        ['Player 29', 'Player 30',   'Player 31', 'Player 32'],   // QF 4
-      ],
+        ['Jasmine Sahniy',      'Ruchika Sahoo',             'Bhumika',        'Isha Gupta'      ],   // Match 1 (QF 1)  11:00
+        ['Neha Sinha',          'Anam Naaz',                 'Avica Singh',    'Ranjana Wadhwa'  ],   // Match 2 (QF 2)  11:20
+        ['Vaishali Yadav',      'Mugdha Choudhary',          'Divya Batra',    'Khushi Tomar'    ],   // Match 3 (QF 3)  11:40
+        ['Priyamvada Mukherjee','Yashika Thukra',            'Suhani Gupta',   'Lavisha Bansal'  ],   // Match 4 (QF 4)  12:00
+      ],                                                     // SF1 = W1 v W2 12:20 · SF2 = W3 v W4 12:40 · Final 13:00
     },
   ],
 };

@@ -234,7 +234,22 @@ function loadTournament() {
   })).filter((c) => c.cat && c.pairs.length);
   if (!cats.length) throw new Error('tournament.js has no categories with matches');
   if (new Set(cats.map((c) => c.cat)).size !== cats.length) throw new Error('tournament.js: two categories have the same name');
-  return { title: T.title, subtitle: T.subtitle, autoFill: T.autoFill !== false, cats };
+  return { title: T.title, subtitle: T.subtitle, autoFill: T.autoFill !== false, cats, matchesAtOnce: Number(T.matchesAtOnce) || 0, matchMinutes: Number(T.matchMinutes) || 0, restMinutes: T.restMinutes };
+}
+// timing from tournament.js: matches at once (= courts), minutes per match, rest, each category's start time
+function tournamentTiming(st, T) {
+  const s = st.settings;
+  if (T.matchesAtOnce >= 1) { s.courts = Math.min(20, Math.round(T.matchesAtOnce)); s.courtNames = Array.from({ length: s.courts }, (_, i) => i + 1).join(', '); }
+  if (T.matchMinutes >= 5) s.matchMinutes = Math.min(120, Math.round(T.matchMinutes));
+  if (T.restMinutes != null && T.restMinutes !== '' && Number(T.restMinutes) >= 0) s.restMinutes = Math.min(120, Math.round(+T.restMinutes));
+  const cs = {}; T.cats.forEach((c) => { const v = shared.parseTime(c.start); if (v != null) cs[c.cat] = v; });
+  s.catStart = cs;
+}
+// every waiting match of these categories in the order of play, like the schedule: QF1 of each category, QF2 …, SF1, SF2, Final
+function tournamentOrder(st, T) {
+  const o = ops(st), cats = T.cats.map((c) => c.cat);
+  st.matches.filter((m) => m.hold && m.status === 'queued' && cats.includes(m.cat))
+    .sort((x, y) => (x.no - y.no) || (cats.indexOf(x.cat) - cats.indexOf(y.cat))).forEach((m) => o.unhold(m));
 }
 
 // Live matches, then matches counting down to start, always hold the top spots of the board (stable order otherwise).
@@ -290,12 +305,14 @@ function applyAction(st, act, now) {
         st.matches = []; st.done = [];
         if (T.title) st.title = clean(T.title, 80);
         if (T.subtitle) st.subtitle = clean(T.subtitle, 80);
-        const cs = {}; T.cats.forEach((c) => { const v = shared.parseTime(c.start); if (v != null) cs[c.cat] = v; });
-        st.settings.catStart = cs; st.settings.autoFill = !!T.autoFill;
+        tournamentTiming(st, T); st.settings.autoFill = !!T.autoFill;
         const r = makeDraws(st, T.cats, now);
+        if (T.autoFill) tournamentOrder(st, T); // the whole schedule goes into the order of play straight away
         o.rebalance(now);
         return Object.assign(r, { cats: T.cats.map((c) => c.cat) });
       }
+      tournamentTiming(st, T);
+      if (T.autoFill) tournamentOrder(st, T);
       const all = () => st.matches.concat(st.done), have = act._contacts || {};
       if (!T.cats.some((c) => all().some((m) => m.cat === c.cat))) throw new Error('These categories are not set up yet — use “Start fresh from tournament file” first');
       let renamed = 0, phones = 0; const skipped = [];
