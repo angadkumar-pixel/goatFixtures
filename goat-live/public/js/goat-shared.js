@@ -17,9 +17,23 @@
   const pname = (n) => String(n || '').toLowerCase().replace(/[^a-z0-9]+/g, ''); // 'Aarav  Shah' = 'aarav shah'
   const known = (m) => !!(m.a && m.b); // both players known (a knockout match waits for its "Winner of #n")
   // Category start times, e.g. {U11: 570} = 9:30 (minutes after midnight, India time). Typed as "U11 9:30, U13 11:30, U15 2pm".
+  // "10:00", "9.30", "2pm", "2:30 pm" → minutes after midnight ("2:00" without am/pm = 2 pm). '' / bad → null.
+  function parseTime(text) {
+    const m = /^\s*(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)?\s*$/i.exec(String(text == null ? '' : text));
+    if (!m) return null;
+    let h = Number(m[1]); const mi = Number(m[2] || 0), ap = (m[3] || '').toLowerCase();
+    if (ap === 'pm' && h < 12) h += 12; else if (ap === 'am' && h === 12) h = 0; else if (!ap && h < 8) h += 12;
+    return h < 24 && mi < 60 ? h * 60 + mi : null;
+  }
   function parseCatStart(text) {
     const out = {}, re = /((?:boys|girls)?\s*u\s*-?\s*\d{1,2})\s*[-:=@]?\s*(?:at\s*)?(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)?/gi;
     const str = String(text || '');
+    // any category name, comma-separated: "Girls Doubles 10:00, Boys Doubles 2pm"
+    str.split(/[,;]/).forEach((part) => {
+      const g = /^\s*(.*?[^\d\s:.-])\s*[-:=@]?\s*(?:at\s+)?(\d{1,2}(?:[:.]\d{2})?\s*(?:am|pm)?)\s*$/i.exec(part);
+      if (!g || /^(?:boys|girls)?\s*u\s*-?\s*\d{1,2}$/i.test(g[1].trim())) return; // age groups: handled below
+      const v = parseTime(g[2]); if (v != null) out[g[1].trim().slice(0, 20)] = v;
+    });
     let m; while ((m = re.exec(str))) {
       const g = (m[1].match(/boys|girls/i) || [''])[0], cat = (g ? g[0].toUpperCase() + g.slice(1).toLowerCase() + ' ' : '') + 'U' + Number(m[1].replace(/\D/g, ''));
       let h = Number(m[2]); const mi = Number(m[3] || 0), ap = (m[4] || '').toLowerCase();
@@ -169,5 +183,5 @@
     }
     return p;
   }
-  return { normalize, toTree, toState, diff, stable, courtList, known, pname, parseCatStart, fmtCatStart, catAt };
+  return { normalize, toTree, toState, diff, stable, courtList, known, pname, parseTime, parseCatStart, fmtCatStart, catAt };
 });

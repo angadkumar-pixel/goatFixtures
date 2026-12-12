@@ -462,6 +462,24 @@ ${m.a} v ${m.b}${m.nx ? '\n\n' + name + ' goes into the next round.' : ''}
     if (!names.length) return toast('Enter the court numbers, e.g. 1, 2, 3, 5', { error: true });
     if (await act('settings', { settings: { courtNames: names.join(', '), matchMinutes: +f.matchMinutes.value, restMinutes: +f.restMinutes.value, callMinutes: +f.callMinutes.value, catStart: f.catStart.value, autoFill: f.autoFill.checked, autoCall: f.autoCall.checked } })) { toast('Saved'); f.querySelector('button').blur(); }
   });
+  // ── tournament.js: start fresh (wipes everything) / update team names + numbers ──
+  $('#tourFresh').onclick = async (e) => {
+    if (!confirm('START FRESH from tournament.js?\n\nThis DELETES EVERYTHING in the database: all matches, results, phone numbers and the WhatsApp log. It cannot be undone.\n\nThen the brackets in tournament.js are built (Quarter Finals → Semi Finals → Final for each category).')) return;
+    if (prompt('Type FRESH to confirm') !== 'FRESH') return toast('Cancelled — nothing changed');
+    e.target.disabled = true;
+    const r = await act('setup', { fresh: true });
+    e.target.disabled = false;
+    if (r) toast(`Fresh start: ${(r.cats || []).join(' + ')} — ${r.drawn} matches ready`, { ms: 8000 });
+  };
+  $('#tourNames').onclick = async (e) => {
+    if (!confirm('Update team names and WhatsApp numbers from tournament.js?\n\nResults so far are kept. If WhatsApp is ON, teams in the top 10 with a new number may get a message.')) return;
+    e.target.disabled = true;
+    const r = await act('setup', { fresh: false });
+    e.target.disabled = false;
+    if (!r) return;
+    toast(r.renamed || r.phones ? `Updated: ${r.renamed} name${r.renamed === 1 ? '' : 's'}, ${r.phones} number${r.phones === 1 ? '' : 's'}` : 'Nothing new in the file (did Vercel finish redeploying?)', { ms: 7000 });
+    if (r.skipped && r.skipped.length) toast('Skipped: ' + r.skipped.join(' · '), { error: true, ms: 12000 });
+  };
   $('#undoBtn').onclick = () => act('undo');
   $('#logoutBtn').onclick = async () => { await fetch('/api/logout', { method: 'POST' }); location.href = '/admin'; };
 
@@ -476,7 +494,7 @@ ${m.a} v ${m.b}${m.nx ? '\n\n' + name + ' goes into the next round.' : ''}
   function renderCats() {
     const cats = catList(), cs = (S.settings && S.settings.catStart) || {}, bar = $('#catBar');
     bar.hidden = false;
-    if (!cats.length) { bar.innerHTML = '<button type="button" class="import-big" data-import="1"><b>⇪ IMPORT BRACKETS</b><small>Choose the Excel (one sheet per category) — the brackets appear here</small></button>'; return; }
+    if (!cats.length) { bar.innerHTML = '<button type="button" class="import-big" data-fresh="1"><b>🏆 SET UP THE TOURNAMENT</b><small>Boys &amp; Girls Doubles from tournament.js — Quarter Finals, Semi Finals, Final</small></button><button type="button" class="import-big" data-import="1"><b>⇪ IMPORT BRACKETS</b><small>Or choose an Excel (one sheet per category)</small></button>'; return; }
     bar.innerHTML = cats.map((c) => {
       const left = S.matches.filter((m) => m.cat === c && m.status !== 'bye').length, live = S.matches.filter((m) => m.cat === c && active(m)).length;
       const ready = S.matches.filter((m) => m.cat === c && m.hold && m.status === 'queued' && known(m)).length;
@@ -484,7 +502,7 @@ ${m.a} v ${m.b}${m.nx ? '\n\n' + name + ' goes into the next round.' : ''}
     }).join('');
     if (catDlg.open) renderCatDlg();
   }
-  $('#catBar').addEventListener('click', (e) => { if (e.target.closest('[data-import]')) { $('#bulkBtn').click(); return; } const b = e.target.closest('[data-cat]'); if (!b) return; openCat = b.dataset.cat; $('#catFind').value = ''; renderCatDlg(); if (!catDlg.open) catDlg.showModal(); renderCats(); });
+  $('#catBar').addEventListener('click', (e) => { if (e.target.closest('[data-fresh]')) { $('#tourFresh').click(); return; } if (e.target.closest('[data-import]')) { $('#bulkBtn').click(); return; } const b = e.target.closest('[data-cat]'); if (!b) return; openCat = b.dataset.cat; $('#catFind').value = ''; renderCatDlg(); if (!catDlg.open) catDlg.showModal(); renderCats(); });
   // one match card in the bracket: #no · status, both players (winner in gold), one-tap "+ Top 10"
   function card(m, done) {
     const ord = S.matches.filter((x) => !x.hold);

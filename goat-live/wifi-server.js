@@ -28,7 +28,10 @@ const PASSWORD = process.env.ADMIN_PASSWORD || readOrCreate('admin-password.txt'
 // ── state ──
 const STATE_FILE = path.join(DATA, 'state.json');
 let state;
-try { state = JSON.parse(fs.readFileSync(STATE_FILE, 'utf8')); } catch { state = core.newState({ sample: true }); }
+try { state = JSON.parse(fs.readFileSync(STATE_FILE, 'utf8')); } catch { // first run: the brackets from tournament.js
+  state = core.newState();
+  try { core.apply(state, { type: 'setup', fresh: true }); } catch (e) { console.error('tournament.js:', e.message); }
+}
 core.migrate(state);
 const history = [];
 function save() {
@@ -97,7 +100,9 @@ function dispatch(act) {
   } else {
     const snapshot = JSON.parse(JSON.stringify(state));
     result = core.apply(state, act);
-    if (act.type !== 'replay') { history.push(snapshot); if (history.length > 60) history.shift(); }
+    if (act.type === 'setup' && act.fresh) { // start fresh: phone numbers, WhatsApp log and undo history go too
+      history.length = 0; outbox = { sent: {}, queue: {}, failed: {}, log: {} }; pops.length = 0; saveOutbox();
+    } else if (act.type !== 'replay') { history.push(snapshot); if (history.length > 60) history.shift(); }
   }
   core.normalize(state);
   state.rev++;

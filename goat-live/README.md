@@ -2,6 +2,14 @@
 
 Match-day system for the tournament: a public home page, a live fixtures board (your intro animation, now driven by real data), an ads slideshow, and a password-protected admin control room. Every screen updates instantly when you change something in admin.
 
+## This tournament: Boys Doubles + Girls Doubles (from the Quarter Finals)
+
+Everything about the teams is in **`tournament.js`**: two separate brackets (2 boys v 2 boys, 2 girls v 2 girls), 4 Quarter Finals → 2 Semi Finals → Final each.
+Team names are placeholders (`Girls Team 1` …) until the real ones are known.
+
+- **First time / wipe everything:** Control Room → 🏆 Tournament → **Start fresh from tournament file** (deletes all old matches, results, phone numbers and WhatsApp log in Firebase, then builds the brackets).
+- **Names arrive later:** edit the names (and WhatsApp numbers, optional) in `tournament.js`, commit + push, wait ~1 min for Vercel, then Control Room → 🏆 Tournament → **Update names from tournament file**. Results so far are kept. (Or tap a match in the Control Room and type the names.)
+
 No install needed, just Node 18+:
 
 ```

@@ -188,6 +188,46 @@ function finish(st, m, winner, now, wo) {
   advance(st, m, now);
 }
 
+// Build every match of these categories' draws and add them (held: waiting in their category list). Byes go through.
+//  cats: [{cat, pairs: [{a, b, phoneA, phoneB}]}] (first round fixed) or [{cat, players: [{name, phone}]}]
+function makeDraws(st, cats, now) {
+  const D = require('../public/js/goat-draw');
+  const all = [];
+  cats.forEach((c) => {
+    const cat = clean(c.cat, 20);
+    if (Array.isArray(c.pairs)) { // first round fixed by the organiser (incl. byes)
+      const pairs = c.pairs.slice(0, 256).map((p) => ({ a: clean(p.a), b: clean(p.b), phoneA: clean(p.phoneA, 20), phoneB: clean(p.phoneB, 20) }));
+      all.push(...D.drawPairs(cat, pairs).matches);
+    } else {
+      const players = (c.players || []).slice(0, 256).map((p) => ({ name: clean(p.name), phone: clean(p.phone, 20) }));
+      all.push(...D.draw(cat, players).matches);
+    }
+  });
+  // nothing goes into the order of play by itself: every match waits in its category list until the organiser adds it
+  const at = (x) => shared.catAt(st.settings, x.cat, now) || 0;
+  const ordered = all.slice().sort((x, y) => at(x) - at(y) || (x.cat < y.cat ? -1 : x.cat > y.cat ? 1 : 0) || x.no - y.no);
+  const id = {}; ordered.forEach((x) => { id[x.key] = uid(); });
+  const made = ordered.map((x) => { const nm = newMatch(Object.assign({}, x, { nx: x.nxKey ? id[x.nxKey] : '', hold: true })); nm.id = id[x.key]; return nm; });
+  st.matches.push(...made);
+  made.filter((x) => x.bye).forEach((x) => { finish(st, x, x.bye, now, true); }); // byes: through to the next round straight away
+  settle(st, now);
+  return { drawn: made.filter((x) => !x.bye).length, byes: made.filter((x) => x.bye).length };
+}
+
+// tournament.js (read fresh every time, so an edited file counts without a restart) → {title, subtitle, autoFill, cats}
+function loadTournament() {
+  let T;
+  try { const p = require.resolve('../tournament'); delete require.cache[p]; T = require('../tournament'); }
+  catch (e) { throw new Error('tournament.js has a mistake (check the quotes and commas): ' + String(e.message).split('\n')[0]); }
+  const cats = (Array.isArray(T && T.categories) ? T.categories : []).map((c) => ({
+    cat: clean(c && c.name, 20), start: c && c.start,
+    pairs: (Array.isArray(c && c.quarterFinals) ? c.quarterFinals : []).map((r) => (Array.isArray(r) ? { a: r[0], phoneA: r[1], b: r[2], phoneB: r[3] } : r || {})),
+  })).filter((c) => c.cat && c.pairs.length);
+  if (!cats.length) throw new Error('tournament.js has no categories with matches');
+  if (new Set(cats.map((c) => c.cat)).size !== cats.length) throw new Error('tournament.js: two categories have the same name');
+  return { title: T.title, subtitle: T.subtitle, autoFill: T.autoFill !== false, cats };
+}
+
 // Live matches, then matches counting down to start, always hold the top spots of the board (stable order otherwise).
 function activeOnTop(st) {
   const live = st.matches.filter((m) => m.status === 'live'), called = st.matches.filter((m) => m.status === 'called');
@@ -228,29 +268,46 @@ function applyAction(st, act, now) {
       if (s.courtNames != null && clean(s.courtNames, 60)) { st.settings.courtNames = clean(s.courtNames, 60); st.settings.courts = shared.courtList(st.settings).length; }
       if (Number(s.matchMinutes) >= 5) st.settings.matchMinutes = Math.min(120, Math.round(+s.matchMinutes));
       if (s.restMinutes != null && s.restMinutes !== '' && Number(s.restMinutes) >= 0) st.settings.restMinutes = Math.min(120, Math.round(+s.restMinutes));
-      const all = [];
-      cats.forEach((c) => {
-        const cat = clean(c.cat, 20);
-        if (have.has(cat)) throw new Error(`${cat} already has a draw. Undo it (or delete its matches) first.`);
-        if (Array.isArray(c.pairs)) { // first round fixed by the organiser (incl. byes)
-          const pairs = c.pairs.slice(0, 256).map((p) => ({ a: clean(p.a), b: clean(p.b), phoneA: clean(p.phoneA, 20), phoneB: clean(p.phoneB, 20) }));
-          all.push(...D.drawPairs(cat, pairs).matches);
-        } else {
-          const players = (c.players || []).slice(0, 256).map((p) => ({ name: clean(p.name), phone: clean(p.phone, 20) }));
-          all.push(...D.draw(cat, players).matches);
-        }
-      });
+      cats.forEach((c) => { const cat = clean(c.cat, 20); if (have.has(cat)) throw new Error(`${cat} already has a draw. Undo it (or delete its matches) first.`); });
       if (s.catStart != null) { const cs = typeof s.catStart === 'string' ? shared.parseCatStart(s.catStart) : s.catStart; if (cs && Object.keys(cs).length) st.settings.catStart = Object.assign({}, st.settings.catStart, cs); }
-      // nothing goes into the order of play by itself: every match waits in its category list until the organiser adds it
-      const at = (x) => shared.catAt(st.settings, x.cat, now) || 0;
-      const ordered = all.slice().sort((x, y) => at(x) - at(y) || (x.cat < y.cat ? -1 : x.cat > y.cat ? 1 : 0) || x.no - y.no);
-      const id = {}; ordered.forEach((x) => { id[x.key] = uid(); });
-      const made = ordered.map((x) => { const nm = newMatch(Object.assign({}, x, { nx: x.nxKey ? id[x.nxKey] : '', hold: true })); nm.id = id[x.key]; return nm; });
-      st.matches.push(...made);
-      made.filter((x) => x.bye).forEach((x) => { finish(st, x, x.bye, now, true); }); // byes: through to the next round straight away
-      settle(st, now);
+      const r = makeDraws(st, cats, now);
       o.rebalance(now);
-      return { drawn: made.filter((x) => !x.bye).length, byes: made.filter((x) => x.bye).length };
+      return r;
+    }
+    case 'setup': { // from tournament.js — fresh: wipe everything and build its brackets · otherwise: update team names / numbers
+      const T = loadTournament();
+      const D = require('../public/js/goat-draw');
+      if (act.fresh) {
+        st.matches = []; st.done = [];
+        if (T.title) st.title = clean(T.title, 80);
+        if (T.subtitle) st.subtitle = clean(T.subtitle, 80);
+        const cs = {}; T.cats.forEach((c) => { const v = shared.parseTime(c.start); if (v != null) cs[c.cat] = v; });
+        st.settings.catStart = cs; st.settings.autoFill = !!T.autoFill;
+        const r = makeDraws(st, T.cats, now);
+        o.rebalance(now);
+        return Object.assign(r, { cats: T.cats.map((c) => c.cat) });
+      }
+      const all = () => st.matches.concat(st.done), have = act._contacts || {};
+      if (!T.cats.some((c) => all().some((m) => m.cat === c.cat))) throw new Error('These categories are not set up yet — use “Start fresh from tournament file” first');
+      let renamed = 0, phones = 0; const skipped = [];
+      T.cats.forEach((c) => {
+        const map = {}; // old name → new name, applied all at once (so swapping two names works)
+        D.drawPairs(c.cat, c.pairs).matches.filter((x) => x.round === 1).forEach((x) => {
+          const cur = all().find((m) => m.cat === c.cat && m.no === x.no && m.rd === x.rd);
+          if (!cur) { skipped.push(`${c.cat} #${x.no}: not found (rows changed? use Start fresh)`); return; }
+          const contact = Object.assign({ a: '', b: '' }, have[cur.id] || {}, cur.contact || {}); let phoneChanged = false;
+          ['a', 'b'].forEach((k) => {
+            const want = clean(x[k]), old = cur[k], ph = clean(x['phone' + k.toUpperCase()], 20);
+            if (!want || cur.bye) { if (want !== old) skipped.push(`${c.cat} #${x.no}: byes can only change with Start fresh`); return; }
+            if (old && want !== old) { map[old] = want; renamed++; }
+            if (ph && ph !== contact[k]) { contact[k] = ph; phoneChanged = true; phones++; }
+          });
+          if (phoneChanged) cur.contact = contact;
+        });
+        // rename each team everywhere in its category: later rounds and results too
+        all().forEach((m) => { if (m.cat === c.cat) ['a', 'b'].forEach((s) => { if (m[s] && Object.prototype.hasOwnProperty.call(map, m[s])) m[s] = map[m[s]]; }); });
+      });
+      return { renamed, phones, skipped };
     }
     case 'queue': { // add to / take out of the order of play (top 10)
       const list = (Array.isArray(act.ids) ? act.ids : [act.id]).map((i) => st.matches.find((x) => x.id === i)).filter(Boolean);
@@ -448,4 +505,4 @@ function applyAction(st, act, now) {
 const strip = (m) => { if (!m.contact) return m; const { contact, ...rest } = m; return rest; }; // screens never get phone numbers
 const view = (st, extra = {}) => ({ ...st, matches: st.matches.map(strip), done: st.done.map(strip), boardSize: BOARD_SIZE, now: Date.now(), ...extra });
 
-module.exports = { BOARD_SIZE, clean, newMatch, newState, migrate, normalize, autoStart, apply, view, ops };
+module.exports = { BOARD_SIZE, clean, newMatch, newState, migrate, normalize, autoStart, apply, view, ops, loadTournament };

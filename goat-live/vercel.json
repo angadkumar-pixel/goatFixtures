@@ -38,7 +38,8 @@
       "includeFiles": "private/**"
     },
     "api/action.js": {
-      "maxDuration": 60
+      "maxDuration": 60,
+      "includeFiles": "tournament.js"
     },
     "api/wa-retry.js": {
       "maxDuration": 60

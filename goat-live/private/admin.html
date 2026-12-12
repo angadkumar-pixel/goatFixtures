@@ -48,11 +48,19 @@
         <label>Minutes per match<input name="matchMinutes" type="number" min="5" max="120"></label>
         <label>Rest between a kid's matches (min)<input name="restMinutes" type="number" min="0" max="120"></label>
         <label>“Starts in” countdown (min)<input name="callMinutes" type="number" min="0" max="60"></label>
-        <label class="wide">Category start times<input name="catStart" placeholder="U11 9:30, U13 11:30, U15 2pm, U17 4pm"></label>
+        <label class="wide">Category start times<input name="catStart" placeholder="Girls Doubles 10:00, Boys Doubles 2pm"></label>
         <label class="check wide"><input name="autoCall" type="checkbox"> When a court becomes free, call the first match of the top 10 to it (WhatsApp “You’re next, court N” goes out; you can still change the court). Off = you call every match yourself.</label>
         <label class="check wide"><input name="autoFill" type="checkbox"> Automatic: keep the top 10 filled by itself (oldest category first, only after its start time). Off = you add matches yourself.</label>
         <button class="primary" type="submit">Save</button>
       </form></details>
+    <details class="setbox" id="tourBox"><summary>🏆 Tournament <span>Boys &amp; Girls Doubles · from tournament.js</span></summary>
+      <div class="setform tourform">
+        <p class="wide">Teams, WhatsApp numbers and categories are in <code>goat-live/tournament.js</code>. Edit names there, push to GitHub, wait ~1 min for Vercel, then:</p>
+        <button type="button" class="primary wide" id="tourNames">⟳ Update names from tournament file</button>
+        <p class="wide"><small>Renames teams everywhere (board, brackets, later rounds) and adds new WhatsApp numbers. Results so far are kept.</small></p>
+        <button type="button" class="danger wide" id="tourFresh">⚠ Start fresh from tournament file</button>
+        <p class="wide"><small>Deletes <b>everything</b> in the database (all matches, results, phone numbers, WhatsApp log) and builds the brackets from the file again. Cannot be undone.</small></p>
+      </div></details>
     <details class="done"><summary>Completed <span id="doneCount">0</span></summary><ol id="doneList"></ol></details>
     <section class="nophone" id="noPhoneBox" hidden>
       <h3>📵 No WhatsApp number <span id="noPhoneCount"></span></h3>
