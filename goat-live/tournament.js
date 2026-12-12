@@ -34,11 +34,11 @@ module.exports = {
       start: '11:00',
       pools: [
         { name: 'Round Robin', teams: [
-          ['Sanchit', 'Karan'],        // Team 1
-          ['Aman', 'Priyanshu'],   // Team 2
-          ['Prakash', 'Harsh'],        // Team 3
-          ['Bhavuk', 'Abhishek'],         // Team 4 (replaces Anmol Khanna & Rahul Jain)
-          ['Vanshaj', 'Shivam'],   // Team 5
+          ['Player 1', 'Prakash'],   // Team 1 (partner to come)
+          ['Aman', 'Vanshaj'],      // Team 2
+          ['Shivam', 'Harsh'],      // Team 3
+          ['Karan', 'Abhishek'],    // Team 4
+          ['Bhavuk', 'Player 5'],   // Team 5 (partner to come)
         ] },
       ],
       final: 'top 2',          // Final: 1st v 2nd of the round robin
@@ -48,15 +48,14 @@ module.exports = {
       start: '11:00',
       pools: [
         { name: 'Pool 1', teams: [
-          ['Ruchika', 'Khushi'],       // Team 1
-          ['Neha', 'Anam'],          // Team 2
-          ['Vaishali', 'Mugdha'],   // Team 3
-          ['Priyamvada', 'Yashika'],     // Team 4
+          ['Vaishali', 'Mugdha'],   // Team 1
+          ['Priyamvada', 'Yashika'], // Team 2
+          ['Avica', 'Ranjana'],     // Team 3
         ] },
         { name: 'Pool 2', teams: [
-          ['Suhani', 'Lavisha'],     // Team 5
-          ['Avica', 'Ranjana'],     // Team 7
-          ['Bhumika', 'Isha'],         // Team 8
+          ['Bhumika', 'Isha'],       // Team 4
+          ['Lavisha', 'Khushi'],     // Team 5
+          ['Suhani', 'Neha'],        // Team 6
         ] },
       ],
       final: 'pool winners',   // Final: winner of Pool 1 v winner of Pool 2
